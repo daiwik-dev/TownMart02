@@ -1,0 +1,165 @@
+﻿
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+@import "tailwindcss";
+
+/* QUICKMART DESIGN SYSTEM */
+
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+  --font-brand: 'Plus Jakarta Sans', sans-serif;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-brand);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* GLOBAL */
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-brand);
+  -webkit-font-smoothing: antialiased;
+}
+
+* {
+  text-rendering: optimizeLegibility;
+}
+
+/* HEADINGS */
+
+h1 {
+  font-size: clamp(2.4rem, 5vw, 4.5rem);
+  font-weight: 800;
+  letter-spacing: -0.065em;
+  line-height: 1.05;
+}
+
+h2 {
+  font-size: clamp(1.8rem, 3vw, 2.7rem);
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 1.15;
+}
+
+h3 {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+
+/* PRODUCT TEXT */
+
+.product-name,
+.product-title {
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  line-height: 1.35;
+}
+
+.price,
+.product-price {
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+}
+
+/* BUTTONS */
+
+button {
+  font-family: var(--font-brand);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* NAVIGATION */
+
+nav,
+.nav-link {
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+
+/* PROMOTIONS */
+
+.promo-title {
+  font-size: clamp(2rem, 4vw, 3.5rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  line-height: 1.05;
+}
+
+/* MOBILE */
+
+@media (max-width: 640px) {
+  h1 { letter-spacing: -0.05em; }
+  h2 { letter-spacing: -0.04em; }
+}
+
+/* DARK MODE */
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --background: #0a0a0a;
+    --foreground: #ededed;
+  }
+}
+
+
+/* QUICKMART â€” DARK, READABLE TEXT */
+
+body {
+  color: #242424;
+}
+
+/* Product information */
+.product-card,
+.product-card h2,
+.product-card h3,
+.product-card p,
+.product-card span,
+.product-card small {
+  color: #242424;
+}
+
+/* Product names */
+.product-name,
+.product-title {
+  color: #171717 !important;
+  font-weight: 800;
+}
+
+/* Prices */
+.price,
+.product-price {
+  color: #202020 !important;
+  font-weight: 800;
+}
+
+/* Descriptions and secondary information */
+.product-card .description,
+.product-card .category,
+.product-card .subtitle {
+  color: #666666 !important;
+}
+
+/* Keep text white on dark buttons */
+button,
+button *,
+.dark-banner,
+.dark-banner * {
+  /* Preserve existing button and banner text colours */
+}
+
+:root { color-scheme: light; }
+html, body { background: #fafaf7 !important; color: #171717 !important; }
+
+
+
+@keyframes tm-shimmer { 0% { background-position: 200% 0 } 100% { background-position: -200% 0 } }
+.tm-shimmer { background: linear-gradient(90deg, #ede9fe 25%, #f5f3ff 50%, #ede9fe 75%); background-size: 200% 100%; animation: tm-shimmer 1.4s ease-in-out infinite; }
