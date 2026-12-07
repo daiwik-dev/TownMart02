@@ -147,8 +147,8 @@ export default function DeliveryTab() {
             <Switch on={f.is_open} onChange={(v) => set("is_open", v)} />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <Field label="Delivery time (minutes)">{num("eta")}</Field>
-            <Field label="Delivery range (km)" hint="Radius around your shop">{num("radius")}</Field>
+            <Field label="Typical delivery time (min)" hint="Shown before a customer has an address">{num("eta")}</Field>
+            {/* radius is now set per dark store */}
           </div>
         </section>
 
@@ -257,3 +257,5 @@ export default function DeliveryTab() {
     </div>
   );
 }
+
+

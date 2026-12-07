@@ -51,7 +51,7 @@ export default function ProductCard({ group, emoji }: { group: Product[]; emoji?
               {off}% OFF
             </span>
           )}
-          {out && (
+          {p.tags.length > 0 && <div className="absolute bottom-2 left-2 flex flex-col items-start gap-1">{p.tags.slice(0, 2).map((t) => <span key={t} className="text-[10px] font-bold bg-violet-600 text-white rounded-md px-1.5 py-0.5">{t}</span>)}</div>}{out && (
             <div className="absolute inset-0 bg-white/70 flex items-center justify-center text-xs font-bold text-neutral-500">
               Out of stock
             </div>
@@ -85,7 +85,7 @@ export default function ProductCard({ group, emoji }: { group: Product[]; emoji?
       ) : (
         <p className="mt-1 text-xs text-neutral-500">{p.unit_label}</p>
       )}
-      {!isW && !out && p.stock <= 5 && <p className="text-[11px] font-medium text-orange-600">Only {p.stock} left</p>}
+      {!isW && !out && p.stock <= 5 && <p className="text-[11px] font-medium text-orange-600">Only {p.stock} left</p>}{p.delivery_charge > 0 && <p className="text-[11px] font-semibold text-violet-700">+{"\u20B9"}{p.delivery_charge} delivery</p>}
 
       <div className="mt-auto pt-3 flex flex-wrap items-center justify-between gap-2">
         <div>
@@ -154,3 +154,5 @@ export default function ProductCard({ group, emoji }: { group: Product[]; emoji?
     </div>
   );
 }
+
+

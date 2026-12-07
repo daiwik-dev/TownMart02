@@ -144,7 +144,7 @@ function Inner() {
           </div>
 
           <div>
-            {p.brand && <p className="text-sm font-bold text-violet-700">{p.brand}</p>}
+            {p.tags.length > 0 && <div className="mb-2 flex flex-wrap gap-1.5">{p.tags.map((t) => <span key={t} className="text-[11px] font-bold bg-violet-600 text-white rounded-md px-2 py-1">{t}</span>)}</div>}{p.brand && <p className="text-sm font-bold text-violet-700">{p.brand}</p>}
             <h1 className="text-2xl sm:text-3xl font-black leading-tight">{p.name}</h1>
             {p.unit_label && <p className="mt-1 text-sm text-neutral-500">{p.unit_label}</p>}
 
@@ -181,7 +181,7 @@ function Inner() {
                 </>
               )}
             </div>
-            <p className="text-[11px] text-neutral-400">Inclusive of all taxes</p>
+            <p className="text-[11px] text-neutral-400">Inclusive of all taxes</p>{p.delivery_charge > 0 && <div className="mt-3 flex items-center gap-2 rounded-xl border border-violet-200 bg-violet-50 px-3 py-2.5 text-sm text-violet-800"><span>{"\u{1F69A}"}</span><span><b>Delivery charge: {"\u20B9"}{p.delivery_charge}</b> for this item (added to your delivery fee)</span></div>}
 
             {p.sold_by_weight && <div className="mt-4"><WeightBuy p={p} /></div>}<div className={p.sold_by_weight ? "hidden" : "mt-4"}>
               {out ? (
@@ -253,6 +253,9 @@ export default function ProductPage() {
     </Suspense>
   );
 }
+
+
+
 
 
 

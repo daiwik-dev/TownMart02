@@ -8,7 +8,7 @@ import { type Rider } from "@/components/admin/ui";
 import OrdersTab from "@/components/admin/OrdersTab";
 import CatalogTab from "@/components/admin/CatalogTab";
 import PeopleTab from "@/components/admin/PeopleTab";
-import DeliveryTab from "@/components/admin/DeliveryTab";
+import DeliveryHub from "@/components/admin/DeliveryHub";
 import AnalyticsTab from "@/components/admin/AnalyticsTab";
 
 const TABS = [
@@ -114,12 +114,14 @@ export default function Admin() {
         {tab === "orders" && <OrdersTab riders={riders} />}
         {tab === "catalog" && <CatalogTab />}
         {tab === "people" && <PeopleTab riders={riders} reloadRiders={loadRiders} />}
-        {tab === "delivery" && <DeliveryTab />}
+        {tab === "delivery" && <DeliveryHub />}
         {tab === "analytics" && <AnalyticsTab />}
       </main>
     </div>
   );
 }
+
+
 
 
 

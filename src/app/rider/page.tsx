@@ -14,7 +14,7 @@ type Item = { name: string; unit_label?: string | null; qty: number };
 type Active = {
   id: string; order_number: number; status: string; total: number; created_at: string;
   customer_name: string | null; address_text: string; customer_phone: string; notes: string | null;
-  delivery_lat: number | null; delivery_lng: number | null; order_items: Item[];
+  delivery_lat: number | null; delivery_lng: number | null; order_items: Item[]; dark_stores?: any;
 };
 type Done = {
   id: string; order_number: number; total: number; created_at: string;
@@ -96,7 +96,7 @@ export default function RiderPage() {
     const { data } = await supabase
       .from("orders")
       .select(
-        "id, order_number, status, total, created_at, customer_name, address_text, customer_phone, notes, delivery_lat, delivery_lng, order_items(name, unit_label, qty)"
+        "id, order_number, status, total, created_at, customer_name, address_text, customer_phone, notes, delivery_lat, delivery_lng, dark_stores(name), order_items(name, unit_label, qty)"
       )
       .in("status", ["accepted", "packed", "out_for_delivery"])
       .order("created_at", { ascending: true });
@@ -263,7 +263,7 @@ export default function RiderPage() {
                   </div>
 
                   <div className="mt-4 rounded-2xl bg-neutral-50 p-3">
-                    <p className="text-xs font-bold text-neutral-500">CUSTOMER</p>
+                    {o.dark_stores && <p className="mb-2 text-xs font-bold text-violet-700">PICK UP FROM: {Array.isArray(o.dark_stores) ? o.dark_stores[0]?.name : o.dark_stores.name}</p>}<p className="text-xs font-bold text-neutral-500">CUSTOMER</p>
                     <p className="font-bold">{o.customer_name || "Customer"}</p>
                     <a href={"tel:" + o.customer_phone} className="mt-1 inline-flex items-center gap-2 text-xl font-black text-violet-700">
                       <Phone size={18} /> +91 {o.customer_phone}
@@ -467,6 +467,9 @@ export default function RiderPage() {
     </div>
   );
 }
+
+
+
 
 
 

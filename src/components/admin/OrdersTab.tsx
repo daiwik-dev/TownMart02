@@ -19,7 +19,7 @@ const NEXT: Record<string, [string, string]> = {
 type Ord = {
   id: string; order_number: number; status: string; total: number; created_at: string;
   customer_name: string | null; address_text: string; customer_phone: string; notes: string | null;
-  rider_id: string | null; delivery_lat: number | null; delivery_lng: number | null;
+  rider_id: string | null; delivery_lat: number | null; delivery_lng: number | null; eta_minutes: number | null; dark_stores: any;
   order_items: { name: string; unit_label: string | null; qty: number }[];
 };
 
@@ -52,7 +52,7 @@ function OrderCard({ o, riders, onChange }: { o: Ord; riders: Rider[]; onChange:
           <p className="font-bold">
             #{o.order_number} <span className="text-xs font-normal text-neutral-500">{fmt(o.created_at)}</span>
           </p>
-          <p className="text-sm text-neutral-600">{o.customer_name || "Customer"}</p>
+          <p className="text-sm text-neutral-600">{o.customer_name || "Customer"}{o.dark_stores ? " \u00B7 " + (Array.isArray(o.dark_stores) ? o.dark_stores[0]?.name : o.dark_stores.name) : ""}</p>
         </div>
         <div className="text-right">
           <p className="font-bold">{R}{o.total}</p>
@@ -129,7 +129,7 @@ export default function OrdersTab({ riders }: { riders: Rider[] }) {
     let query = supabase
       .from("orders")
       .select(
-        "id, order_number, status, total, created_at, customer_name, address_text, customer_phone, notes, rider_id, delivery_lat, delivery_lng, order_items(name, unit_label, qty)"
+        "id, order_number, status, total, created_at, customer_name, address_text, customer_phone, notes, rider_id, delivery_lat, delivery_lng, eta_minutes, dark_stores(name), order_items(name, unit_label, qty)"
       )
       .order("created_at", { ascending: false })
       .limit(limit);
@@ -202,6 +202,9 @@ export default function OrdersTab({ riders }: { riders: Rider[] }) {
     </div>
   );
 }
+
+
+
 
 
 

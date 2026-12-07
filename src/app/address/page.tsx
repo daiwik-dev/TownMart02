@@ -12,7 +12,7 @@ const MapPicker = dynamic(() => import("@/components/MapPicker"), {
 });
 
 type Area = { lat: number; lng: number; radius_m: number };
-type Pos = { lat: number; lng: number; inside: boolean };
+type Pos = { lat: number; lng: number; inside: boolean; eta?: number; store?: string };
 type Fly = { lat: number; lng: number; zoom?: number; t: number };
 type Me = { lat: number; lng: number; acc: number; t: number; fly?: boolean };
 type Hit = { id: number; name: string; lat: number; lng: number };
@@ -310,7 +310,7 @@ export default function AddressPage() {
               <div className="absolute top-[68px] inset-x-3 z-10 flex justify-center pointer-events-none">
                 {pos.inside ? (
                   <span className="flex items-center gap-1 bg-green-600 text-white text-xs font-bold rounded-full px-4 py-1.5 shadow">
-                    <Check size={13} strokeWidth={3} /> We deliver here
+                    <Check size={13} strokeWidth={3} /> We deliver here{pos.eta ? " \u00B7 about " + pos.eta + " min" : ""}
                   </span>
                 ) : (
                   <button
@@ -430,4 +430,6 @@ export default function AddressPage() {
     </div>
   );
 }
+
+
 

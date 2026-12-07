@@ -135,7 +135,7 @@ export default function Checkout() {
   const placeBtn = (
     <button
       onClick={place}
-      disabled={busy || closed || !sel}
+      disabled={busy || closed || !sel || quote?.covered === false}
       className="w-full rounded-xl bg-violet-600 hover:bg-violet-700 transition text-white font-bold py-3.5 shadow-lg shadow-violet-200 disabled:opacity-40 disabled:shadow-none"
     >
       {busy ? "Placing order..." : "Place order \u00B7 \u20B9" + total}
@@ -151,11 +151,11 @@ export default function Checkout() {
         <h1 className="text-3xl font-black mt-3">Checkout</h1>
         {s && (
           <p className="mt-1 flex items-center gap-1 text-sm text-violet-700 font-bold">
-            <Zap size={13} fill="currentColor" /> Delivery in {s.eta_minutes} minutes
+            <Zap size={13} fill="currentColor" /> Delivery in {quote?.eta_minutes ?? s.eta_minutes} minutes{quote?.store_name ? " from " + quote.store_name : ""}
           </p>
         )}
 
-        {closed && (
+        {quote?.covered === false && <div className="mt-4 rounded-xl bg-red-50 text-red-700 text-sm font-medium px-4 py-3">This address is outside our delivery area right now. Please choose or add another address.</div>}{closed && (
           <div className="mt-4 rounded-xl bg-orange-50 text-orange-700 text-sm font-medium px-4 py-3">
             We are closed right now, so orders are paused.
           </div>
@@ -304,6 +304,9 @@ export default function Checkout() {
     </div>
   );
 }
+
+
+
 
 
 

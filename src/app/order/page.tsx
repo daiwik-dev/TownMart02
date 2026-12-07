@@ -15,7 +15,7 @@ type Order = {
   discount: number;
   total: number;
   address_text: string;
-  customer_phone: string;
+  customer_phone: string; eta_minutes: number | null;
   order_items: Item[];
 };
 
@@ -41,7 +41,7 @@ export default function OrderPage() {
     supabase
       .from("orders")
       .select(
-        "id, order_number, status, subtotal, delivery_fee, discount, total, address_text, customer_phone, order_items(name, unit_label, price, qty)"
+        "id, order_number, status, subtotal, delivery_fee, discount, total, address_text, customer_phone, eta_minutes, order_items(name, unit_label, price, qty)"
       )
       .eq("id", id)
       .single()
@@ -101,7 +101,7 @@ export default function OrderPage() {
           <h1 className="mt-5 text-3xl font-black">{cancelled ? "Order cancelled" : "Order placed!"}</h1>
           <p className="mt-1 text-neutral-600">
             Order #{order.order_number}
-            {!cancelled && order.status !== "delivered" && " \u00B7 arriving in about " + eta + " minutes"}
+            {!cancelled && order.status !== "delivered" && " \u00B7 arriving in about " + (order.eta_minutes ?? eta) + " minutes"}
           </p>
         </div>
 
@@ -191,6 +191,9 @@ export default function OrderPage() {
     </div>
   );
 }
+
+
+
 
 
 

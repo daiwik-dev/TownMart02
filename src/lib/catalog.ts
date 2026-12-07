@@ -1,6 +1,7 @@
 ﻿"use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
+import { useLocation } from "@/lib/location";
 import { perLabel, type Unit } from "@/lib/weight";
 import type { CartItem } from "@/lib/cart";
 
@@ -12,6 +13,7 @@ export type Product = {
   description: string | null; image_url: string | null; images: string[]; price: number; mrp: number | null;
   stock: number; variant_group: string | null; highlights: Hl[]; sort_order: number;
   sold_by_weight: boolean; measure_unit: Unit; allow_custom: boolean; options: WOption[];
+  tags: string[]; delivery_charge: number;
 };
 export type Settings = { store_name: string; eta_minutes: number; free_delivery_above: number; is_open: boolean };
 export type Catalog = { cats: Cat[]; products: Product[]; settings: Settings | null };
@@ -96,12 +98,13 @@ function norm(r: any): Product {
     highlights: Array.isArray(r.highlights) ? r.highlights : [], sort_order: r.sort_order ?? 0,
     sold_by_weight: !!r.sold_by_weight, measure_unit: r.measure_unit === "ml" ? "ml" : "g",
     allow_custom: r.allow_custom !== false, options: [],
+    tags: Array.isArray(r.tags) ? r.tags : [], delivery_charge: Number(r.delivery_charge ?? 0),
   };
 }
 
 async function fetchProducts() {
   const cols =
-    "id, category_id, name, brand, unit_label, description, image_url, images, price, mrp, variant_group, highlights, sort_order, sold_by_weight, measure_unit, allow_custom, inventory(stock)";
+    "id, category_id, name, brand, unit_label, description, image_url, images, price, mrp, variant_group, highlights, sort_order, sold_by_weight, measure_unit, allow_custom, tags, delivery_charge, inventory(stock)";
   const out: any[] = [];
   for (let from = 0; ; from += 1000) {
     const { data, error } = await supabase
@@ -130,15 +133,30 @@ async function fetchOptions() {
   return out;
 }
 
-let cache: { at: number; data: Catalog } | null = null;
+async function fetchStoreStock(storeId: string) {
+  const m = new Map<string, number>();
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.rpc("get_store_stock", { p_store: storeId }).range(from, from + 999);
+    if (error) throw error;
+    (data ?? []).forEach((r: any) => m.set(r.product_id, Number(r.stock)));
+    if (!data || data.length < 1000) break;
+  }
+  return m;
+}
 
-export async function loadCatalog(): Promise<Catalog> {
-  if (cache && Date.now() - cache.at < 30000) return cache.data;
-  const [s, c, products, optRows] = await Promise.all([
+const cache = new Map<string, { at: number; data: Catalog }>();
+export const peekCatalog = (key: string) => cache.get(key)?.data ?? null;
+
+export async function loadCatalog(storeId: string | null): Promise<Catalog> {
+  const key = storeId ?? "all";
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < 30000) return hit.data;
+  const [s, c, products, optRows, stock] = await Promise.all([
     supabase.from("store_settings").select("store_name, eta_minutes, free_delivery_above, is_open").single(),
     supabase.from("categories").select("id, name, slug, image_url, sort_order, parent_id").eq("is_active", true).order("sort_order").order("name"),
     fetchProducts(),
     fetchOptions().catch(() => [] as any[]),
+    storeId ? fetchStoreStock(storeId) : Promise.resolve(null),
   ]);
   if (c.error) throw c.error;
   const byId = new Map<string, WOption[]>();
@@ -153,26 +171,37 @@ export async function loadCatalog(): Promise<Catalog> {
   products.forEach((p) => {
     p.options = (byId.get(p.id) ?? []).sort((a, b) => a.amount - b.amount);
   });
-  const data: Catalog = { cats: (c.data as Cat[]) ?? [], products, settings: (s.data as Settings) ?? null };
-  cache = { at: Date.now(), data };
+  const list = stock
+    ? products.filter((p) => stock.has(p.id)).map((p) => ({ ...p, stock: stock.get(p.id) as number }))
+    : products;
+  const data: Catalog = { cats: (c.data as Cat[]) ?? [], products: list, settings: (s.data as Settings) ?? null };
+  cache.set(key, { at: Date.now(), data });
   return data;
 }
 
 export function useCatalog() {
-  const [data, setData] = useState<Catalog | null>(null);
+  const { loc, info, settled, storeId } = useLocation();
+  const blocked = settled && !!loc && !info;
+  const key = storeId ?? "all";
+  const [data, setData] = useState<Catalog | null>(() => peekCatalog(key));
   const [err, setErr] = useState("");
+
   useEffect(() => {
+    if (!settled) return;
     let live = true;
-    loadCatalog()
+    setErr("");
+    setData(peekCatalog(key));
+    loadCatalog(storeId)
       .then((d) => live && setData(d))
       .catch((e) => live && setErr(e?.message ?? "Could not load the shop"));
     return () => {
       live = false;
     };
-  }, []);
+  }, [settled, key, storeId]);
+
   return {
     cats: data?.cats ?? [],
-    products: data?.products ?? [],
+    products: blocked ? [] : data?.products ?? [],
     settings: data?.settings ?? null,
     loading: !data && !err,
     err,

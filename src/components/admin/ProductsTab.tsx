@@ -6,6 +6,7 @@ import { R, inp, btn, btn2, Field, Switch, Modal, ImageUpload, slugify, pctOff }
 import { fmtWeight, perLabel, bigUnit, AMOUNTS, type Unit } from "@/lib/weight";
 
 type Cat = { id: string; name: string; parent_id: string | null };
+type StoreRow = { id: string; name: string };
 type Hl = { k: string; v: string };
 type Opt = { amount: number; price: number; mrp: number | null };
 type FormOpt = { amount: string; price: string; mrp: string };
@@ -14,10 +15,12 @@ type Prod = {
   image_url: string | null; images: string[]; highlights: Hl[]; variant_group: string | null;
   price: number; regular_price: number; mrp: number | null; is_active: boolean; stock: number;
   sold_by_weight: boolean; measure_unit: Unit; allow_custom: boolean; options: Opt[];
+  tags: string[]; delivery_charge: number;
 };
 
 const thumb = "w-12 h-12 rounded-lg bg-neutral-100 overflow-hidden shrink-0 flex items-center justify-center";
 const list = "rounded-xl border border-neutral-200 bg-white divide-y divide-neutral-100";
+const SUGGEST = ["Best Seller", "Customers' Choice", "New Arrival", "Fresh Today", "Limited Stock", "Festival Special", "Value Pack"];
 
 const uuid = () =>
   typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -45,8 +48,8 @@ const textToHl = (t: string): Hl[] =>
     return k && v ? [{ k, v }] : [];
   });
 
-function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
-  init: Partial<Prod>; cats: Cat[]; rows: Prod[]; onClose: () => void; onSaved: () => void; onEdit: (p: Partial<Prod>) => void;
+function ProductForm({ init, cats, stores, rows, onClose, onSaved, onEdit }: {
+  init: Partial<Prod>; cats: Cat[]; stores: StoreRow[]; rows: Prod[]; onClose: () => void; onSaved: () => void; onEdit: (p: Partial<Prod>) => void;
 }) {
   const [f, setF] = useState({
     name: init.name ?? "",
@@ -59,15 +62,20 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
     details: hlToText(init.highlights ?? []),
     mrp: init.mrp != null ? String(init.mrp) : "",
     price: init.regular_price != null ? String(init.regular_price) : "",
-    stock: init.stock != null ? String(init.sold_by_weight ? init.stock / 1000 : init.stock) : "0",
     is_active: init.is_active ?? true,
     weight: init.sold_by_weight ?? false,
     unit: (init.measure_unit ?? "g") as Unit,
     custom: init.allow_custom ?? true,
+    tags: init.tags ?? [],
+    dcharge: init.delivery_charge ? String(init.delivery_charge) : "",
   });
+  const [tagInput, setTagInput] = useState("");
   const [opts, setOpts] = useState<FormOpt[]>(() =>
     (init.options ?? []).map((o) => ({ amount: String(o.amount), price: String(o.price), mrp: o.mrp == null ? "" : String(o.mrp) }))
   );
+  const [stocks, setStocks] = useState<Record<string, string>>({});
+  const [stocksLoaded, setStocksLoaded] = useState(!init.id);
+  const [allStock, setAllStock] = useState("");
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof f, v: string | boolean | string[]) => setF((x) => ({ ...x, [k]: v } as typeof f));
@@ -79,27 +87,54 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
     setOpts((o) => [...o, { amount: String(next), price: "", mrp: "" }]);
   };
 
+  useEffect(() => {
+    if (!init.id) return;
+    let live = true;
+    supabase.from("store_inventory").select("store_id, stock").eq("product_id", init.id).then(({ data }) => {
+      if (!live) return;
+      const m: Record<string, string> = {};
+      ((data as any[]) ?? []).forEach((r) => {
+        m[r.store_id] = String(init.sold_by_weight ? Number(r.stock) / 1000 : Number(r.stock));
+      });
+      setStocks(m);
+      setStocksLoaded(true);
+    });
+    return () => {
+      live = false;
+    };
+  }, [init.id, init.sold_by_weight]);
+
+  function addTag(raw: string) {
+    const t = raw.trim().replace(/\s+/g, " ");
+    if (!t) return;
+    if (t.length > 24) return setErr("A tag can be at most 24 characters.");
+    if (f.tags.length >= 3) return setErr("You can add up to 3 tags per product.");
+    if (f.tags.some((x) => x.toLowerCase() === t.toLowerCase())) return;
+    setErr("");
+    set("tags", [...f.tags, t]);
+    setTagInput("");
+  }
+
   const regular = Number(f.price);
   const mrp = f.mrp.trim() === "" ? null : Number(f.mrp);
   const off = pctOff(mrp, regular);
   const festival = init.price != null && init.regular_price != null && init.price < init.regular_price;
   const siblings = init.variant_group ? rows.filter((r) => r.variant_group === init.variant_group && r.id !== init.id) : [];
   const isSized = !!init.variant_group;
+  const dch = f.dcharge.trim() === "" ? 0 : Number(f.dcharge);
+  const stockUnit = f.weight ? (f.unit === "ml" ? "L" : "kg") : "pcs";
 
   async function save() {
     setErr("");
     if (!f.name.trim()) return setErr("Enter a product name.");
     if (!f.category_id) return setErr("Choose a category first (add one in the Categories section).");
+    if (!(dch >= 0 && dch <= 1000)) return setErr("The delivery charge must be between 0 and 1000.");
 
     let regularV = Number(f.price);
     let mrpV: number | null = f.mrp.trim() === "" ? null : Number(f.mrp);
-    let stock: number;
     let optRows: Opt[] = [];
 
     if (f.weight) {
-      const big = Number(f.stock);
-      if (!(big >= 0)) return setErr("Stock must be a number of " + bigUnit(f.unit) + ", 0 or more.");
-      stock = Math.round(big * 1000);
       optRows = opts.map((o) => ({
         amount: Number(o.amount),
         price: Number(o.price),
@@ -107,19 +142,32 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
       }));
       if (optRows.length === 0) return setErr("Add at least one amount with its price.");
       if (optRows.some((o) => !(o.amount >= 50) || !(o.price > 0))) return setErr("Every amount needs a price above 0.");
-      if (optRows.some((o) => o.mrp !== null && !(o.mrp >= o.price)))
-        return setErr("Mall price must be the same as or higher than the TownMart price.");
       if (new Set(optRows.map((o) => o.amount)).size !== optRows.length) return setErr("Each amount can be added only once.");
       const sorted = [...optRows].sort((a, b) => a.amount - b.amount);
       const ref = sorted.find((o) => o.amount === 1000) ?? sorted[sorted.length - 1];
       regularV = Math.round(((ref.price * 1000) / ref.amount) * 100) / 100;
       mrpV = ref.mrp === null ? null : Math.round(((ref.mrp * 1000) / ref.amount) * 100) / 100;
     } else {
-      stock = Number(f.stock);
       if (isSized && !f.unit_label.trim()) return setErr("Enter this size, like 248 g.");
       if (f.price.trim() === "" || !(regularV >= 0)) return setErr("Enter the TownMart price.");
-      if (mrpV !== null && !(mrpV >= regularV)) return setErr("Mall price must be the same as or higher than the TownMart price.");
-      if (!Number.isInteger(stock) || stock < 0) return setErr("Stock must be a whole number, 0 or more.");
+    }
+
+    const upserts: { store_id: string; stock: number }[] = [];
+    const clears: string[] = [];
+    for (const s of stores) {
+      const raw = (stocks[s.id] ?? "").trim();
+      if (raw === "") {
+        clears.push(s.id);
+        continue;
+      }
+      const n = Number(raw);
+      if (f.weight) {
+        if (!(n >= 0)) return setErr("Stock at " + s.name + " must be a number of " + stockUnit + ", 0 or more.");
+        upserts.push({ store_id: s.id, stock: Math.round(n * 1000) });
+      } else {
+        if (!Number.isInteger(n) || n < 0) return setErr("Stock at " + s.name + " must be a whole number, 0 or more.");
+        upserts.push({ store_id: s.id, stock: n });
+      }
     }
 
     setBusy(true);
@@ -138,6 +186,8 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
       sold_by_weight: f.weight,
       measure_unit: f.unit,
       allow_custom: f.custom,
+      tags: f.tags,
+      delivery_charge: dch,
     };
     let id = init.id;
     if (id) {
@@ -152,8 +202,18 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
       if (error || !data) { setBusy(false); return setErr(error?.message ?? "Could not save."); }
       id = data.id as string;
     }
-    const inv = await supabase.from("inventory").upsert({ product_id: id, stock, updated_at: new Date().toISOString() });
-    if (inv.error) { setBusy(false); return setErr(inv.error.message); }
+
+    if (upserts.length > 0) {
+      const up = await supabase.from("store_inventory").upsert(
+        upserts.map((u) => ({ store_id: u.store_id, product_id: id, stock: u.stock, updated_at: new Date().toISOString() })),
+        { onConflict: "store_id,product_id" }
+      );
+      if (up.error) { setBusy(false); return setErr(up.error.message); }
+    }
+    if (clears.length > 0) {
+      const del0 = await supabase.from("store_inventory").delete().eq("product_id", id).in("store_id", clears);
+      if (del0.error) { setBusy(false); return setErr(del0.error.message); }
+    }
 
     const del = await supabase.from("product_weight_options").delete().eq("product_id", id);
     if (del.error) { setBusy(false); return setErr(del.error.message); }
@@ -179,6 +239,7 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
     onEdit({
       category_id: init.category_id, name: init.name, brand: init.brand, description: init.description,
       image_url: init.image_url, images: init.images, highlights: init.highlights, variant_group: g,
+      tags: init.tags, delivery_charge: init.delivery_charge,
       is_active: true, stock: 0, sold_by_weight: false, measure_unit: "g", allow_custom: true, options: [],
     });
   }
@@ -228,6 +289,49 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
           )}
         </div>
 
+        <div>
+          <p className="text-xs font-semibold text-neutral-500 mb-2">Tags (shown as purple badges, up to 3)</p>
+          {f.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1.5 mb-2">
+              {f.tags.map((t) => (
+                <span key={t} className="inline-flex items-center gap-1 rounded-md bg-violet-600 text-white text-[11px] font-bold px-2 py-1">
+                  {t}
+                  <button type="button" aria-label={"Remove " + t} onClick={() => set("tags", f.tags.filter((x) => x !== t))}>
+                    <X size={12} />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          <div className="flex gap-2">
+            <input
+              className={inp}
+              value={tagInput}
+              onChange={(e) => setTagInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addTag(tagInput);
+                }
+              }}
+              placeholder="Type a tag, for example Best Seller"
+            />
+            <button type="button" className={btn2} onClick={() => addTag(tagInput)}>Add</button>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            {SUGGEST.filter((t) => !f.tags.some((x) => x.toLowerCase() === t.toLowerCase())).map((t) => (
+              <button
+                type="button"
+                key={t}
+                onClick={() => addTag(t)}
+                className="rounded-md border border-violet-200 text-violet-700 text-[11px] font-semibold px-2 py-1 hover:bg-violet-50"
+              >
+                + {t}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="flex items-center justify-between gap-3 rounded-xl bg-neutral-50 px-3 py-2.5">
           <div>
             <p className="text-sm font-semibold">Sold loose (by weight or volume)</p>
@@ -250,7 +354,6 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
                 <option value="ml">Volume (ml / litres), for milk, curd and dairy</option>
               </select>
             </Field>
-
             <div>
               <p className="text-xs font-semibold text-neutral-500 mb-2">Price for each amount</p>
               <div className="space-y-2">
@@ -272,9 +375,8 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
                 })}
               </div>
               <button type="button" onClick={addOpt} className={btn2 + " mt-2 w-full"}>+ Add an amount</button>
-              <p className="mt-1 text-[11px] text-neutral-400">Mall price is optional. It is shown crossed out with a % off badge.</p>
+              <p className="mt-1 text-[11px] text-neutral-400">Mall price is optional. If it is not higher than your price, no discount is shown for that amount.</p>
             </div>
-
             <div className="flex items-center justify-between gap-3">
               <div>
                 <p className="text-sm font-semibold">Allow a custom amount</p>
@@ -282,17 +384,12 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
               </div>
               <Switch on={f.custom} onChange={(v) => set("custom", v)} />
             </div>
-
-            <Field label={"Stock (" + (f.unit === "ml" ? "litres" : "kg") + ")"}>
-              <input className={inp} inputMode="decimal" value={f.stock} onChange={(e) => set("stock", e.target.value)} />
-            </Field>
           </div>
         ) : (
           <>
-            <div className="grid grid-cols-3 gap-3">
+            <div className="grid grid-cols-2 gap-3">
               <Field label="Mall price" hint="MRP, optional"><input className={inp} inputMode="decimal" value={f.mrp} onChange={(e) => set("mrp", e.target.value)} placeholder="50" /></Field>
               <Field label="TownMart price"><input className={inp} inputMode="decimal" value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="40" /></Field>
-              <Field label="Stock"><input className={inp} inputMode="numeric" value={f.stock} onChange={(e) => set("stock", e.target.value)} /></Field>
             </div>
             <div className="rounded-xl bg-neutral-50 p-3">
               <p className="text-xs text-neutral-500">Customers will see</p>
@@ -305,10 +402,56 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
                   </>
                 )}
               </div>
+              {mrp !== null && mrp <= regular && <p className="mt-1 text-xs text-neutral-500">No discount is shown because the mall price is not higher than yours.</p>}
               {festival && <p className="mt-1 text-xs text-amber-700">A festival offer is live, so shoppers currently pay {R}{init.price}.</p>}
             </div>
           </>
         )}
+
+        <div className="rounded-xl border-2 border-violet-200 bg-violet-50 p-3 space-y-2">
+          <p className="text-sm font-bold text-violet-900">Delivery charge for this product</p>
+          <div className="flex items-center gap-2">
+            <span className="text-sm font-bold text-violet-900">{R}</span>
+            <input className={inp} inputMode="decimal" value={f.dcharge} onChange={(e) => set("dcharge", e.target.value)} placeholder="0 (no extra charge)" />
+          </div>
+          <p className="text-xs text-violet-800">
+            {dch > 0
+              ? "Customers will see: \"Delivery charge " + R + dch + " for this item\" on the product page, and it is added to their delivery fee."
+              : "Leave empty or 0 for no extra charge. If you set one, customers see it when they open the product."}
+          </p>
+        </div>
+
+        <div className="rounded-xl border border-neutral-200 p-3 space-y-2">
+          <p className="text-sm font-semibold">Stock at each dark store</p>
+          <p className="text-xs text-neutral-500">
+            Leave a store empty if it does not sell this product. Customers near a store only see the products that store has.
+          </p>
+          {stores.length === 0 ? (
+            <p className="text-xs text-amber-700">Add a dark store first (Admin, Delivery, Dark stores).</p>
+          ) : !stocksLoaded ? (
+            <p className="text-xs text-neutral-500">Loading stock...</p>
+          ) : (
+            <>
+              <div className="flex gap-2">
+                <input className={inp} inputMode="decimal" placeholder={"Same stock for all stores (" + stockUnit + ")"} value={allStock} onChange={(e) => setAllStock(e.target.value)} />
+                <button type="button" className={btn2} onClick={() => setStocks(Object.fromEntries(stores.map((s) => [s.id, allStock])))}>Apply to all</button>
+              </div>
+              {stores.map((s) => (
+                <div key={s.id} className="flex items-center gap-3">
+                  <span className="flex-1 min-w-0 truncate text-sm">{s.name}</span>
+                  <input
+                    className={inp + " !w-28"}
+                    inputMode="decimal"
+                    placeholder="not sold"
+                    value={stocks[s.id] ?? ""}
+                    onChange={(e) => setStocks((x) => ({ ...x, [s.id]: e.target.value }))}
+                  />
+                  <span className="w-8 text-xs text-neutral-500">{stockUnit}</span>
+                </div>
+              ))}
+            </>
+          )}
+        </div>
 
         <Field label="Product details (optional)" hint="One per line as  Label: value  (shown in a table on the product page)">
           <textarea className={inp} rows={3} value={f.details} onChange={(e) => set("details", e.target.value)} placeholder={"Shelf life: 6 months\nDietary preference: Veg"} />
@@ -330,7 +473,7 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
               ))}
             </div>
             {init.id && <button type="button" onClick={addSize} className={btn2 + " mt-3 w-full"}>+ Add another size</button>}
-            {init.id && <p className="mt-1 text-[11px] text-neutral-400">Save your changes first. The new size copies the name, brand, photos and details.</p>}
+            {init.id && <p className="mt-1 text-[11px] text-neutral-400">Save your changes first. The new size copies the name, brand, photos, tags and details.</p>}
           </div>
         )}
 
@@ -340,7 +483,7 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
         </div>
         {err && <p className="text-sm text-red-600">{err}</p>}
         <div className="flex gap-2">
-          <button className={btn + " flex-1"} onClick={save} disabled={busy}>{busy ? "Saving..." : "Save"}</button>
+          <button className={btn + " flex-1"} onClick={save} disabled={busy || !stocksLoaded}>{busy ? "Saving..." : "Save"}</button>
           {init.id && <button className={btn2 + " text-red-600"} onClick={remove}>Delete</button>}
         </div>
       </div>
@@ -350,13 +493,16 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
 
 export default function ProductsTab({ cats }: { cats: Cat[] }) {
   const [rows, setRows] = useState<Prod[]>([]);
+  const [stores, setStores] = useState<StoreRow[]>([]);
   const [q, setQ] = useState("");
   const [edit, setEdit] = useState<Partial<Prod> | null>(null);
 
   const load = useCallback(async () => {
+    const st = await supabase.rpc("get_dark_stores");
+    setStores(((st.data as any[]) ?? []).map((s) => ({ id: s.id, name: s.name })));
     const { data } = await supabase
       .from("products")
-      .select("id, category_id, name, brand, unit_label, description, image_url, images, highlights, variant_group, price, regular_price, mrp, is_active, sold_by_weight, measure_unit, allow_custom, inventory(stock)")
+      .select("id, category_id, name, brand, unit_label, description, image_url, images, highlights, variant_group, price, regular_price, mrp, is_active, sold_by_weight, measure_unit, allow_custom, tags, delivery_charge, inventory(stock)")
       .order("name");
     const optRows: any[] = [];
     for (let from = 0; ; from += 1000) {
@@ -383,6 +529,8 @@ export default function ProductsTab({ cats }: { cats: Cat[] }) {
           ...r,
           images: Array.isArray(r.images) ? r.images : [],
           highlights: Array.isArray(r.highlights) ? r.highlights : [],
+          tags: Array.isArray(r.tags) ? r.tags : [],
+          delivery_charge: Number(r.delivery_charge ?? 0),
           price: Number(r.price),
           regular_price: Number(r.regular_price),
           mrp: r.mrp == null ? null : Number(r.mrp),
@@ -430,6 +578,8 @@ export default function ProductsTab({ cats }: { cats: Cat[] }) {
                     : [p.brand, p.unit_label].filter(Boolean).join(" \u00B7 ")}
                   {p.variant_group && <span className="ml-2 text-violet-700 font-semibold">sizes</span>}
                   {fest && <span className="ml-2 text-amber-700 font-semibold">festival price</span>}
+                  {p.tags.length > 0 && <span className="ml-2 text-violet-700 font-semibold">{p.tags.join(" \u00B7 ")}</span>}
+                  {p.delivery_charge > 0 && <span className="ml-2 text-neutral-700 font-semibold">+{R}{p.delivery_charge} delivery</span>}
                 </p>
               </div>
               <div className="text-right text-sm">
@@ -441,7 +591,7 @@ export default function ProductsTab({ cats }: { cats: Cat[] }) {
                 </p>
                 <p className={"text-xs " + (p.stock === 0 ? "text-red-600 font-semibold" : low ? "text-orange-600" : "text-neutral-500")}>
                   {off > 0 ? off + "% off \u00B7 " : ""}
-                  {p.stock === 0 ? "out of stock" : w ? p.stock / 1000 + (p.measure_unit === "ml" ? " L" : " kg") + " in stock" : p.stock + " in stock"}
+                  {p.stock === 0 ? "no stock" : (w ? p.stock / 1000 + (p.measure_unit === "ml" ? " L" : " kg") : p.stock) + " total"}
                 </p>
               </div>
             </button>
@@ -455,6 +605,7 @@ export default function ProductsTab({ cats }: { cats: Cat[] }) {
           key={(edit.id ?? "new") + (edit.variant_group ?? "")}
           init={edit}
           cats={cats}
+          stores={stores}
           rows={rows}
           onClose={() => setEdit(null)}
           onSaved={() => { setEdit(null); load(); }}

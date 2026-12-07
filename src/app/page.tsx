@@ -2,13 +2,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, Zap, ShoppingBag, MapPin, ChevronRight } from "lucide-react";
+import { Search, ShoppingBag, ChevronRight, MapPin } from "lucide-react";
 import { useCart } from "@/lib/cart";
+import { useLocation } from "@/lib/location";
 import { useCatalog, groupProducts, descendantIds, emojiFor, themeFor, inStockFirst } from "@/lib/catalog";
 import ProductCard from "@/components/ProductCard";
-import CartBar from "@/components/CartBar"; import BrandLoader from "@/components/BrandLoader";
+import CartBar from "@/components/CartBar";
 import AuthButton from "@/components/AuthButton";
 import FestivalBanner from "@/components/FestivalBanner";
+import BrandLoader from "@/components/BrandLoader";
+import LocationPill from "@/components/LocationPill";
 
 const PROMOS = [
   { slug: "fruits-veg", title: "Fresh from the farm", sub: "Fruits & veggies, picked today", emoji: "\u{1F96C}", cls: "from-green-500 to-emerald-400" },
@@ -20,6 +23,7 @@ const HINTS = ["milk", "bread", "biscuits", "chips", "rice", "banana"];
 
 export default function Home() {
   const { count, subtotal } = useCart();
+  const { loc, info, settled, openPicker } = useLocation();
   const { cats, products, settings, loading, err } = useCatalog();
   const [q, setQ] = useState("");
   const [hint, setHint] = useState(0);
@@ -29,6 +33,10 @@ export default function Home() {
     return () => clearInterval(t);
   }, []);
 
+  if (loading) return <BrandLoader />;
+
+  const needLoc = settled && !loc;
+  const undeliverable = settled && !!loc && !info;
   const roots = cats.filter((c) => !c.parent_id);
   const t = q.trim().toLowerCase();
   const results = t
@@ -53,22 +61,16 @@ export default function Home() {
     </div>
   );
 
-  if (loading) return <BrandLoader />; const grid = "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4";
+  const grid = "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4";
 
   return (
     <div className="min-h-screen bg-[#fafaf7]">
       <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-neutral-100">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-4">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
           <button onClick={() => { setQ(""); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="shrink-0 text-left">
             <p className="text-lg sm:text-xl font-black tracking-tight leading-none text-violet-700">{settings?.store_name ?? "TownMart"}</p>
-            <p className="mt-1 flex items-center gap-1 text-[11px] font-bold text-neutral-700">
-              <Zap size={11} className="text-violet-600" fill="currentColor" />
-              Delivery in {settings?.eta_minutes ?? 15} minutes
-            </p>
           </button>
-          <div className="hidden md:flex items-center gap-1 text-xs font-semibold text-neutral-500 shrink-0">
-            <MapPin size={14} className="text-violet-600" /> Delivering in your town
-          </div>
+          <LocationPill />
           <div className="hidden sm:block flex-1 max-w-xl">{searchBox}</div>
           <div className="ml-auto flex items-center gap-2">
             <AuthButton />
@@ -77,7 +79,7 @@ export default function Home() {
               className={"flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition " + (count > 0 ? "bg-violet-600 text-white shadow-lg shadow-violet-200" : "bg-neutral-100 text-neutral-400")}
             >
               <ShoppingBag size={18} />
-              {count > 0 ? <span>{count} {count > 1 ? "items" : "item"} &middot; {"\u20B9"}{subtotal}</span> : <span>My Cart</span>}
+              {count > 0 ? <span>{count} {count > 1 ? "items" : "item"} &middot; {"\u20B9"}{subtotal}</span> : <span className="hidden sm:inline">My Cart</span>}
             </Link>
           </div>
         </div>
@@ -92,17 +94,41 @@ export default function Home() {
         )}
         {err && <p className="mt-4 text-red-600 text-sm">Error: {err}</p>}
 
-        {t ? (
+        {needLoc && (
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-violet-50 border border-violet-100 px-4 py-3">
+            <p className="text-sm font-semibold text-violet-900">
+              Choose your location to see what is available near you, with the delivery time.
+            </p>
+            <button onClick={openPicker} className="flex items-center gap-1.5 rounded-xl bg-violet-600 text-white text-sm font-bold px-4 py-2">
+              <MapPin size={15} /> Choose location
+            </button>
+          </div>
+        )}
+
+        {undeliverable && (
+          <div className="mt-10 text-center">
+            <p className="text-6xl">{"\u{1F6F5}"}</p>
+            <p className="mt-3 text-xl font-black">We do not deliver to {loc?.label} yet</p>
+            <p className="mt-1 text-sm text-neutral-500">Try another location or address.</p>
+            <button onClick={openPicker} className="mt-5 rounded-xl bg-violet-600 text-white font-bold px-6 py-3">
+              Change location
+            </button>
+          </div>
+        )}
+
+        {!undeliverable && t && (
           <section className="mt-6">
             <h2 className="text-xl font-black">Results for {"\u201C"}{q.trim()}{"\u201D"}</h2>
-            {results.length === 0 && !loading && <p className="mt-10 text-center text-neutral-500">No items found.</p>}
+            {results.length === 0 && <p className="mt-10 text-center text-neutral-500">No items found.</p>}
             <div className={"mt-4 " + grid}>
               {results.map((g) => (
                 <ProductCard key={g[0].variant_group ?? g[0].id} group={g} emoji={emojiFor(cats, g[0].category_id)} />
               ))}
             </div>
           </section>
-        ) : (
+        )}
+
+        {!undeliverable && !t && (
           <>
             <FestivalBanner />
 
@@ -133,35 +159,27 @@ export default function Home() {
             <section className="mt-8">
               <h2 className="text-xl sm:text-2xl font-black tracking-tight">Shop by category</h2>
               <div className="mt-4 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3 sm:gap-4">
-                {loading
-                  ? Array.from({ length: 6 }).map((_, i) => <div key={i} className="h-36 rounded-3xl bg-neutral-200 animate-pulse" />)
-                  : roots.map((c) => {
-                      const th = themeFor(c.slug);
-                      return (
-                        <Link key={c.id} href={"/category?id=" + c.id} className="group text-left">
-                          <div className={"relative h-24 sm:h-28 rounded-3xl flex items-end justify-center pb-2 overflow-hidden group-hover:-translate-y-1 transition " + th.bg}>
-                            {c.image_url ? (
-                              <img src={c.image_url} alt="" className="absolute inset-0 w-full h-full object-cover" />
-                            ) : (
-                              <>
-                                <span className="text-3xl -mr-1 -rotate-12 select-none">{th.e[0]}</span>
-                                <span className="text-5xl z-10 select-none">{th.e[1]}</span>
-                                <span className="text-3xl -ml-1 rotate-12 select-none">{th.e[2]}</span>
-                              </>
-                            )}
-                          </div>
-                          <p className="mt-2 text-center text-xs sm:text-sm font-bold leading-tight">{c.name}</p>
-                        </Link>
-                      );
-                    })}
+                {roots.map((c) => {
+                  const th = themeFor(c.slug);
+                  return (
+                    <Link key={c.id} href={"/category?id=" + c.id} className="group text-left">
+                      <div className={"relative h-24 sm:h-28 rounded-3xl flex items-end justify-center pb-2 overflow-hidden group-hover:-translate-y-1 transition " + th.bg}>
+                        {c.image_url ? (
+                          <img src={c.image_url} alt="" className="absolute inset-0 w-full h-full object-cover" />
+                        ) : (
+                          <>
+                            <span className="text-3xl -mr-1 -rotate-12 select-none">{th.e[0]}</span>
+                            <span className="text-5xl z-10 select-none">{th.e[1]}</span>
+                            <span className="text-3xl -ml-1 rotate-12 select-none">{th.e[2]}</span>
+                          </>
+                        )}
+                      </div>
+                      <p className="mt-2 text-center text-xs sm:text-sm font-bold leading-tight">{c.name}</p>
+                    </Link>
+                  );
+                })}
               </div>
             </section>
-
-            {loading && (
-              <div className="mt-8 flex gap-3 overflow-hidden">
-                {Array.from({ length: 5 }).map((_, i) => <div key={i} className="h-60 w-44 shrink-0 rounded-2xl bg-neutral-200 animate-pulse" />)}
-              </div>
-            )}
 
             {roots.map((c) => {
               const ids = descendantIds(cats, c.id);
@@ -185,6 +203,12 @@ export default function Home() {
                 </section>
               );
             })}
+
+            {settled && !!loc && !!info && products.length === 0 && (
+              <p className="mt-16 text-center text-neutral-500">
+                {info.store_name} has no products yet. Please check back soon!
+              </p>
+            )}
           </>
         )}
       </main>
@@ -193,5 +217,3 @@ export default function Home() {
     </div>
   );
 }
-
-
