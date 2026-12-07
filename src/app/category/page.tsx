@@ -6,15 +6,15 @@ import { ArrowLeft, ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { useCatalog, groupProducts, descendantIds, emojiFor, themeFor, inStockFirst } from "@/lib/catalog";
 import ProductCard from "@/components/ProductCard";
-import CartBar from "@/components/CartBar"; import BrandLoader from "@/components/BrandLoader";
+import CartBar from "@/components/CartBar"; import BrandLoader from "@/components/BrandLoader"; import LocationGate from "@/components/LocationGate";
 
 function Inner() {
   const id = useSearchParams().get("id");
-  const { cats, products, settings, loading, err } = useCatalog();
+  const { cats, products, settings, loading, err, gate } = useCatalog();
   const { count, subtotal } = useCart();
   const [picked, setPicked] = useState<string | null>(null);
 
-  if (loading) return <BrandLoader />; const cur = cats.find((c) => c.id === id);
+  if (loading) return <BrandLoader />; if (gate) return <div className="min-h-screen bg-[#fafaf7]"><LocationGate kind={gate} /></div>; const cur = cats.find((c) => c.id === id);
   const root = cur ? (cur.parent_id ? cats.find((c) => c.id === cur.parent_id) ?? cur : cur) : undefined;
   const kids = root ? cats.filter((c) => c.parent_id === root.id) : [];
   const active = picked ?? (cur && cur.parent_id ? cur.id : "all");
@@ -101,6 +101,9 @@ export default function CategoryPage() {
     </Suspense>
   );
 }
+
+
+
 
 
 

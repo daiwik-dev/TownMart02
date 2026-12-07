@@ -180,8 +180,8 @@ export async function loadCatalog(storeId: string | null): Promise<Catalog> {
 }
 
 export function useCatalog() {
-  const { loc, info, settled, storeId } = useLocation();
-  const blocked = settled && !!loc && !info;
+  const { loc, info, settled, storeId, error: locError } = useLocation();
+  const blocked = settled && (!loc || !info);
   const key = storeId ?? "all";
   const [data, setData] = useState<Catalog | null>(() => peekCatalog(key));
   const [err, setErr] = useState("");
@@ -203,7 +203,10 @@ export function useCatalog() {
     cats: data?.cats ?? [],
     products: blocked ? [] : data?.products ?? [],
     settings: data?.settings ?? null,
-    loading: !data && !err,
+    loading: !data && !err, gate: (!settled ? null : !loc ? "need" : !info ? (locError ? "error" : "blocked") : null) as "need" | "blocked" | "error" | null,
     err,
   };
 }
+
+
+

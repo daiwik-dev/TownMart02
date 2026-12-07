@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, ShoppingBag, ChevronRight, MapPin } from "lucide-react";
+import { Search, ShoppingBag, ChevronRight, Zap } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { useLocation } from "@/lib/location";
 import { useCatalog, groupProducts, descendantIds, emojiFor, themeFor, inStockFirst } from "@/lib/catalog";
@@ -12,6 +12,7 @@ import AuthButton from "@/components/AuthButton";
 import FestivalBanner from "@/components/FestivalBanner";
 import BrandLoader from "@/components/BrandLoader";
 import LocationPill from "@/components/LocationPill";
+import LocationGate from "@/components/LocationGate";
 
 const PROMOS = [
   { slug: "fruits-veg", title: "Fresh from the farm", sub: "Fruits & veggies, picked today", emoji: "\u{1F96C}", cls: "from-green-500 to-emerald-400" },
@@ -21,10 +22,27 @@ const PROMOS = [
 ];
 const HINTS = ["milk", "bread", "biscuits", "chips", "rice", "banana"];
 
+function HomeSkeleton() {
+  return (
+    <div className="mt-5" aria-hidden>
+      <div className="flex gap-3 overflow-hidden">
+        {[0, 1, 2].map((i) => <div key={i} className="tm-shimmer h-40 w-[78%] sm:w-[340px] shrink-0 rounded-3xl" />)}
+      </div>
+      <div className="tm-shimmer mt-8 h-6 w-48 rounded-full" />
+      <div className="mt-4 grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-3">
+        {Array.from({ length: 6 }).map((_, i) => <div key={i} className="tm-shimmer h-24 sm:h-28 rounded-3xl" />)}
+      </div>
+      <div className="mt-9 flex gap-3 overflow-hidden">
+        {Array.from({ length: 5 }).map((_, i) => <div key={i} className="tm-shimmer h-60 w-40 sm:w-44 shrink-0 rounded-2xl" />)}
+      </div>
+    </div>
+  );
+}
+
 export default function Home() {
   const { count, subtotal } = useCart();
-  const { loc, info, settled, openPicker } = useLocation();
-  const { cats, products, settings, loading, err } = useCatalog();
+  const { settled } = useLocation();
+  const { cats, products, settings, loading, err, gate } = useCatalog();
   const [q, setQ] = useState("");
   const [hint, setHint] = useState(0);
 
@@ -33,10 +51,8 @@ export default function Home() {
     return () => clearInterval(t);
   }, []);
 
-  if (loading) return <BrandLoader />;
+  if (!settled) return <BrandLoader />;
 
-  const needLoc = settled && !loc;
-  const undeliverable = settled && !!loc && !info;
   const roots = cats.filter((c) => !c.parent_id);
   const t = q.trim().toLowerCase();
   const results = t
@@ -65,28 +81,39 @@ export default function Home() {
 
   return (
     <div className="min-h-screen bg-[#fafaf7]">
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur border-b border-neutral-100">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center gap-3">
-          <button onClick={() => { setQ(""); window.scrollTo({ top: 0, behavior: "smooth" }); }} className="shrink-0 text-left">
-            <p className="text-lg sm:text-xl font-black tracking-tight leading-none text-violet-700">{settings?.store_name ?? "TownMart"}</p>
-          </button>
+      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-neutral-100">
+        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center gap-2 sm:gap-4">
+          <Link href="/" aria-label="TownMart" className="sm:hidden shrink-0 w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center">
+            <Zap size={18} fill="currentColor" />
+          </Link>
+          <Link href="/" className="hidden sm:block shrink-0 text-xl font-black tracking-tight text-violet-700">
+            {settings?.store_name ?? "TownMart"}
+          </Link>
           <LocationPill />
           <div className="hidden sm:block flex-1 max-w-xl">{searchBox}</div>
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto flex items-center gap-1 sm:gap-2 shrink-0">
             <AuthButton />
             <Link
               href="/cart"
-              className={"flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition " + (count > 0 ? "bg-violet-600 text-white shadow-lg shadow-violet-200" : "bg-neutral-100 text-neutral-400")}
+              aria-label="Cart"
+              className={"relative flex items-center gap-2 rounded-xl p-2.5 sm:px-4 sm:py-2.5 text-sm font-bold transition " + (count > 0 ? "bg-violet-600 text-white shadow-lg shadow-violet-200" : "bg-neutral-100 text-neutral-500")}
             >
-              <ShoppingBag size={18} />
-              {count > 0 ? <span>{count} {count > 1 ? "items" : "item"} &middot; {"\u20B9"}{subtotal}</span> : <span className="hidden sm:inline">My Cart</span>}
+              <ShoppingBag size={20} />
+              <span className="hidden sm:inline">
+                {count > 0 ? count + (count > 1 ? " items" : " item") + " \u00B7 \u20B9" + subtotal : "My Cart"}
+              </span>
+              {count > 0 && (
+                <span className="sm:hidden absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-black text-white text-[10px] flex items-center justify-center">
+                  {count}
+                </span>
+              )}
             </Link>
           </div>
         </div>
-        <div className="sm:hidden px-4 pb-3">{searchBox}</div>
+        <div className="sm:hidden px-3 pb-2.5">{searchBox}</div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 pb-48">
+      <main className="max-w-6xl mx-auto px-3 sm:px-4 pb-48">
         {settings && !settings.is_open && (
           <div className="mt-4 rounded-xl bg-orange-50 text-orange-700 text-sm font-medium px-4 py-3">
             We are closed right now. You can browse, but ordering is paused.
@@ -94,29 +121,11 @@ export default function Home() {
         )}
         {err && <p className="mt-4 text-red-600 text-sm">Error: {err}</p>}
 
-        {needLoc && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-violet-50 border border-violet-100 px-4 py-3">
-            <p className="text-sm font-semibold text-violet-900">
-              Choose your location to see what is available near you, with the delivery time.
-            </p>
-            <button onClick={openPicker} className="flex items-center gap-1.5 rounded-xl bg-violet-600 text-white text-sm font-bold px-4 py-2">
-              <MapPin size={15} /> Choose location
-            </button>
-          </div>
-        )}
-
-        {undeliverable && (
-          <div className="mt-10 text-center">
-            <p className="text-6xl">{"\u{1F6F5}"}</p>
-            <p className="mt-3 text-xl font-black">We do not deliver to {loc?.label} yet</p>
-            <p className="mt-1 text-sm text-neutral-500">Try another location or address.</p>
-            <button onClick={openPicker} className="mt-5 rounded-xl bg-violet-600 text-white font-bold px-6 py-3">
-              Change location
-            </button>
-          </div>
-        )}
-
-        {!undeliverable && t && (
+        {gate ? (
+          <LocationGate kind={gate} />
+        ) : loading ? (
+          <HomeSkeleton />
+        ) : t ? (
           <section className="mt-6">
             <h2 className="text-xl font-black">Results for {"\u201C"}{q.trim()}{"\u201D"}</h2>
             {results.length === 0 && <p className="mt-10 text-center text-neutral-500">No items found.</p>}
@@ -126,9 +135,7 @@ export default function Home() {
               ))}
             </div>
           </section>
-        )}
-
-        {!undeliverable && !t && (
+        ) : (
           <>
             <FestivalBanner />
 
@@ -193,7 +200,7 @@ export default function Home() {
                       see all <ChevronRight size={16} />
                     </Link>
                   </div>
-                  <div className="flex gap-3 overflow-x-auto snap-x pb-2 -mx-4 px-4 [scrollbar-width:none]">
+                  <div className="flex gap-3 overflow-x-auto snap-x pb-2 -mx-3 px-3 sm:-mx-4 sm:px-4 [scrollbar-width:none]">
                     {groups.map((g) => (
                       <div key={g[0].variant_group ?? g[0].id} className="w-40 sm:w-44 shrink-0 snap-start">
                         <ProductCard group={g} emoji={emojiFor(cats, g[0].category_id)} />
@@ -204,10 +211,8 @@ export default function Home() {
               );
             })}
 
-            {settled && !!loc && !!info && products.length === 0 && (
-              <p className="mt-16 text-center text-neutral-500">
-                {info.store_name} has no products yet. Please check back soon!
-              </p>
+            {products.length === 0 && (
+              <p className="mt-16 text-center text-neutral-500">Nothing is available near you yet. Please check back soon!</p>
             )}
           </>
         )}

@@ -168,3 +168,6 @@ html, body { background: #fafaf7 !important; color: #171717 !important; }
 .tm-bob { animation: tm-bob 1.4s ease-in-out infinite; }
 @keyframes tm-dot { 0%,100% { transform: translateY(0); opacity: .5 } 50% { transform: translateY(-8px); opacity: 1 } }
 .tm-dot { animation: tm-dot .9s ease-in-out infinite; }
+
+@keyframes tm-fadein { from { opacity: 0 } to { opacity: 1 } }
+.tm-fadein { opacity: 0; animation: tm-fadein .25s ease .2s forwards; }

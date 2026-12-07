@@ -151,7 +151,7 @@ export default function Checkout() {
         <h1 className="text-3xl font-black mt-3">Checkout</h1>
         {s && (
           <p className="mt-1 flex items-center gap-1 text-sm text-violet-700 font-bold">
-            <Zap size={13} fill="currentColor" /> Delivery in {quote?.eta_minutes ?? s.eta_minutes} minutes{quote?.store_name ? " from " + quote.store_name : ""}
+            <Zap size={13} fill="currentColor" /> Delivery in {Math.round(quote?.eta_minutes ?? s.eta_minutes)} minutes
           </p>
         )}
 
@@ -304,6 +304,7 @@ export default function Checkout() {
     </div>
   );
 }
+
 
 
 

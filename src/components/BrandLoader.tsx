@@ -5,7 +5,7 @@ export default function BrandLoader({ label = "Getting your groceries ready" }: 
     <div
       role="status"
       aria-live="polite"
-      className="fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-violet-700 via-violet-600 to-violet-500 text-white"
+      className="tm-fadein fixed inset-0 z-[100] flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-violet-700 via-violet-600 to-violet-500 text-white"
     >
       <div className="absolute -right-24 -bottom-24 text-[320px] leading-none opacity-10 rotate-12 select-none">
         {"\u{1F6D2}"}

@@ -1,7 +1,7 @@
 ﻿"use client";
 import { useCallback, useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { R, inp, btn, Field, Switch } from "./ui";
+import { R, inp, btn, Field, Switch } from "./ui"; import InlineLoader from "@/components/InlineLoader";
 
 type S = {
   is_open: boolean; eta_minutes: number; delivery_radius_m: number; delivery_fee: number; free_delivery_above: number;
@@ -77,7 +77,7 @@ export default function DeliveryTab() {
     return () => clearTimeout(t);
   }, [amt, km, simNight, simRush, saved]);
 
-  if (!f || !saved) return <p className="text-sm text-neutral-500">Loading...</p>;
+  if (!f || !saved) return <InlineLoader />;
 
   const set = (k: keyof typeof f, v: string | boolean) => setF((x) => (x ? ({ ...x, [k]: v } as typeof f) : x));
   const num = (k: keyof typeof f) => (
@@ -257,5 +257,7 @@ export default function DeliveryTab() {
     </div>
   );
 }
+
+
 
 

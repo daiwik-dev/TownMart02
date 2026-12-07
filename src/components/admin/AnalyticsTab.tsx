@@ -1,7 +1,7 @@
 ﻿"use client";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
-import { R } from "./ui";
+import { R } from "./ui"; import InlineLoader from "@/components/InlineLoader";
 
 type Data = {
   summary: { orders: number; delivered: number; cancelled: number; revenue: number; delivery_fees: number; discounts: number; customers: number };
@@ -104,7 +104,7 @@ export default function AnalyticsTab() {
       </div>
 
       {err && <p className="text-sm text-red-600">{err}</p>}
-      {!d && !err && <p className="text-sm text-neutral-500">Loading...</p>}
+      {!d && !err && <InlineLoader />}
 
       {d && (
         <div className="space-y-4">
@@ -185,3 +185,5 @@ export default function AnalyticsTab() {
     </div>
   );
 }
+
+

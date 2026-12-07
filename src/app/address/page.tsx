@@ -12,7 +12,7 @@ const MapPicker = dynamic(() => import("@/components/MapPicker"), {
 });
 
 type Area = { lat: number; lng: number; radius_m: number };
-type Pos = { lat: number; lng: number; inside: boolean; eta?: number; store?: string };
+type Pos = { lat: number; lng: number; inside: boolean; eta?: number; store?: string; checking?: boolean };
 type Fly = { lat: number; lng: number; zoom?: number; t: number };
 type Me = { lat: number; lng: number; acc: number; t: number; fly?: boolean };
 type Hit = { id: number; name: string; lat: number; lng: number };
@@ -207,7 +207,7 @@ export default function AddressPage() {
     setMsg("");
     if (!pos) return;
     if (!pos.inside) {
-      setMsg("This spot is outside our delivery area. Move the pin inside the purple circle.");
+      setMsg("We do not deliver to this spot yet. Please move the pin closer to town.");
       return;
     }
     if (text.trim().length < 8) {
@@ -230,10 +230,10 @@ export default function AddressPage() {
     });
     setBusy(false);
     if (error) setMsg(error.message);
-    else window.location.href = nextUrl();
+    else { try { localStorage.setItem("townmart-loc", JSON.stringify({ lat: pos.lat, lng: pos.lng, label })); } catch {} window.location.href = nextUrl(); }
   }
 
-  const outside = pos && !pos.inside;
+  const outside = pos && !pos.inside && !pos.checking;
   const field =
     "w-full rounded-xl border border-neutral-200 px-3 py-2.5 text-sm outline-none focus:border-violet-600 focus:ring-2 focus:ring-violet-100";
 
@@ -308,7 +308,7 @@ export default function AddressPage() {
 
             {pos && hits.length === 0 && (
               <div className="absolute top-[68px] inset-x-3 z-10 flex justify-center pointer-events-none">
-                {pos.inside ? (
+                {pos.checking ? (<span className="flex items-center gap-1 bg-white text-neutral-700 text-xs font-bold rounded-full px-4 py-1.5 shadow">Checking...</span>) : pos.inside ? (
                   <span className="flex items-center gap-1 bg-green-600 text-white text-xs font-bold rounded-full px-4 py-1.5 shadow">
                     <Check size={13} strokeWidth={3} /> We deliver here{pos.eta ? " \u00B7 about " + pos.eta + " min" : ""}
                   </span>
@@ -344,8 +344,8 @@ export default function AddressPage() {
 
           <div className="bg-white rounded-3xl border border-neutral-100 shadow-sm p-5 sm:p-6 space-y-4">
             <p className="text-sm text-neutral-600">
-              Zoom in on the satellite view and move the map so the pin sits on your house or shop. The purple circle is
-              where we deliver.
+              Zoom in on the satellite view and move the map so the pin sits on your house or shop. The badge shows if we deliver here and how long it takes.
+              Tap Save when it looks right.
             </p>
 
             {info && <p className="rounded-xl bg-amber-50 text-amber-800 text-xs font-medium px-3 py-2.5">{info}</p>}
@@ -419,7 +419,7 @@ export default function AddressPage() {
 
             <button
               onClick={save}
-              disabled={busy || !pos || !!outside}
+              disabled={busy || !pos || !!pos.checking || !!outside}
               className="w-full rounded-xl bg-violet-600 hover:bg-violet-700 transition text-white py-3.5 font-bold shadow-lg shadow-violet-200 disabled:opacity-40 disabled:shadow-none"
             >
               {busy ? "Saving..." : "Save address"}
@@ -430,6 +430,14 @@ export default function AddressPage() {
     </div>
   );
 }
+
+
+
+
+
+
+
+
 
 
 

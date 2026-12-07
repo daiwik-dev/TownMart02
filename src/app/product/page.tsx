@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { useCart } from "@/lib/cart";
 import { useCatalog, groupProducts, pctOff, rootOf, emojiFor, inStockFirst, type Product, type Cat, type Hl } from "@/lib/catalog";
 import ProductCard from "@/components/ProductCard";
-import CartBar from "@/components/CartBar"; import BrandLoader from "@/components/BrandLoader"; import WeightBuy from "@/components/WeightBuy";
+import CartBar from "@/components/CartBar"; import BrandLoader from "@/components/BrandLoader"; import LocationGate from "@/components/LocationGate"; import WeightBuy from "@/components/WeightBuy";
 
 function Row({ title, groups, cats }: { title: string; groups: Product[][]; cats: Cat[] }) {
   if (groups.length === 0) return null;
@@ -29,7 +29,7 @@ function Row({ title, groups, cats }: { title: string; groups: Product[][]; cats
 function Inner() {
   const id = useSearchParams().get("id");
   const router = useRouter();
-  const { cats, products, settings, loading, err } = useCatalog();
+  const { cats, products, settings, loading, err, gate } = useCatalog();
   const { qtyOf, add, remove, count, subtotal } = useCart();
   const [gi, setGi] = useState(0);
   const [bought, setBought] = useState<string[]>([]);
@@ -46,7 +46,7 @@ function Inner() {
     };
   }, [id]);
 
-  if (loading) return <BrandLoader />; const p = products.find((x) => x.id === id);
+  if (loading) return <BrandLoader />; if (gate) return <div className="min-h-screen bg-[#fafaf7]"><LocationGate kind={gate} /></div>; const p = products.find((x) => x.id === id);
 
   if (!p) {
     return (
@@ -253,6 +253,9 @@ export default function ProductPage() {
     </Suspense>
   );
 }
+
+
+
 
 
 
