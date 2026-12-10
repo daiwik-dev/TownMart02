@@ -119,7 +119,7 @@ export default function Home() {
             We are closed right now. You can browse, but ordering is paused.
           </div>
         )}
-        {err && <p className="mt-4 text-red-600 text-sm">Error: {err}</p>}
+        {err && (<div className="mt-6 rounded-2xl bg-amber-50 px-4 py-4 text-center"><p className="font-bold text-amber-900">We could not load the shop right now</p><p className="mt-1 text-xs text-amber-800">Please check your connection and try again.</p><button onClick={() => window.location.reload()} className="mt-3 rounded-xl bg-violet-600 text-white text-sm font-bold px-5 py-2">Try again</button></div>)}
 
         {gate ? (
           <LocationGate kind={gate} />
@@ -222,3 +222,4 @@ export default function Home() {
     </div>
   );
 }
+

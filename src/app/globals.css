@@ -171,3 +171,5 @@ html, body { background: #fafaf7 !important; color: #171717 !important; }
 
 @keyframes tm-fadein { from { opacity: 0 } to { opacity: 1 } }
 .tm-fadein { opacity: 0; animation: tm-fadein .25s ease .2s forwards; }
+
+h1, h2, h3, h4, h5, h6 { font-size: revert-layer; font-weight: revert-layer; }

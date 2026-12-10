@@ -8,9 +8,10 @@ type Fly = { lat: number; lng: number; zoom?: number; t: number };
 type Me = { lat: number; lng: number; acc: number; t: number; fly?: boolean };
 type Pos = { lat: number; lng: number; inside: boolean; eta?: number; checking?: boolean };
 type Props = {
-  lat: number;
-  lng: number;
-  radiusM: number;
+  lat?: number;
+  lng?: number;
+  radiusM?: number;
+  start?: { lat: number; lng: number; zoom: number } | null;
   onChange: (p: Pos) => void;
   flyTo?: Fly | null;
   me?: Me | null;
@@ -22,15 +23,29 @@ const IMAGERY = "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imag
 const LABELS =
   "https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}";
 
-export default function MapPicker({ lat, lng, radiusM, onChange, flyTo, me, satellite = true }: Props) {
+function circleGeo(lat: number, lng: number, r: number) {
+  const pts: [number, number][] = [];
+  for (let i = 0; i <= 64; i++) {
+    const a = (i / 64) * 2 * Math.PI;
+    const dLat = (r * Math.cos(a)) / 111320;
+    const dLng = (r * Math.sin(a)) / (111320 * Math.cos((lat * Math.PI) / 180));
+    pts.push([lng + dLng, lat + dLat]);
+  }
+  return { type: "Polygon", coordinates: [pts] };
+}
+
+export default function MapPicker({ lat, lng, radiusM, start, onChange, flyTo, me, satellite = true }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
   const meLayer = useRef<L.LayerGroup | null>(null);
+  const areaLayer = useRef<L.LayerGroup | null>(null);
   const streets = useRef<L.TileLayer | null>(null);
   const sat = useRef<L.LayerGroup | null>(null);
   const satOn = useRef(satellite);
+  const startRef = useRef(start);
   const cb = useRef(onChange);
   const [moving, setMoving] = useState(false);
+  const [area, setArea] = useState<any>(null);
 
   useEffect(() => {
     satOn.current = satellite;
@@ -38,6 +53,23 @@ export default function MapPicker({ lat, lng, radiusM, onChange, flyTo, me, sate
   useEffect(() => {
     cb.current = onChange;
   });
+
+  // delivery area outline (merged outline only: no store names, markers or tooltips)
+  useEffect(() => {
+    let live = true;
+    (async () => {
+      const s = await supabase.rpc("get_service_area");
+      if (!live) return;
+      if (!s.error && s.data) return setArea(s.data);
+      if (lat != null && lng != null && radiusM) return setArea(circleGeo(lat, lng, radiusM));
+      const d = await supabase.rpc("get_delivery_area");
+      const r = Array.isArray(d.data) ? d.data[0] : d.data;
+      if (live && r) setArea(circleGeo(Number(r.lat), Number(r.lng), Number(r.radius_m)));
+    })();
+    return () => {
+      live = false;
+    };
+  }, [lat, lng, radiusM]);
 
   useEffect(() => {
     if (!el.current) return;
@@ -50,7 +82,12 @@ export default function MapPicker({ lat, lng, radiusM, onChange, flyTo, me, sate
       document.head.appendChild(link);
     }
 
-    const map = L.map(el.current, { zoomControl: false, maxZoom: 20 }).setView([lat, lng], 14);
+    const s0 = startRef.current;
+    const map = L.map(el.current, { zoomControl: false, maxZoom: 20 });
+    if (s0) map.setView([s0.lat, s0.lng], s0.zoom);
+    else if (lat != null && lng != null) map.setView([lat, lng], 13);
+    else map.setView([20.59, 78.96], 5);
+
     const st = L.tileLayer(OSM, { maxNativeZoom: 19, maxZoom: 20, attribution: "&copy; OpenStreetMap contributors" });
     const sa = L.layerGroup([
       L.tileLayer(IMAGERY, { maxNativeZoom: 18, maxZoom: 20, attribution: "Imagery &copy; Esri, Maxar, Earthstar Geographics" }),
@@ -60,7 +97,10 @@ export default function MapPicker({ lat, lng, radiusM, onChange, flyTo, me, sate
     sat.current = sa;
     (satOn.current ? sa : st).addTo(map);
     L.control.zoom({ position: "bottomright" }).addTo(map);
-    map.fitBounds(L.latLng(lat, lng).toBounds(radiusM * 2), { padding: [10, 10] });
+
+    const ro = new ResizeObserver(() => map.invalidateSize());
+    ro.observe(el.current);
+    const first = window.setTimeout(() => map.invalidateSize(), 0);
 
     let seq = 0;
     let timer: number | undefined;
@@ -88,14 +128,40 @@ export default function MapPicker({ lat, lng, radiusM, onChange, flyTo, me, sate
     return () => {
       seq++;
       window.clearTimeout(timer);
+      window.clearTimeout(first);
+      ro.disconnect();
       map.off();
       map.remove();
       mapRef.current = null;
       meLayer.current = null;
+      areaLayer.current = null;
       streets.current = null;
       sat.current = null;
     };
-  }, [lat, lng, radiusM]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    startRef.current = start;
+    if (start && mapRef.current) mapRef.current.setView([start.lat, start.lng], start.zoom);
+  }, [start]);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    areaLayer.current?.remove();
+    areaLayer.current = null;
+    if (!area) return;
+    try {
+      const under = L.geoJSON(area, { style: { color: "#ffffff", weight: 5, opacity: 0.85, fill: false } });
+      const over = L.geoJSON(area, { style: { color: "#7c3aed", weight: 2.5, dashArray: "6 6", fillColor: "#7c3aed", fillOpacity: 0.08 } });
+      areaLayer.current = L.layerGroup([under, over]).addTo(map);
+      if (!startRef.current) {
+        const b = over.getBounds();
+        if (b.isValid()) map.fitBounds(b, { padding: [40, 40] });
+      }
+    } catch {}
+  }, [area]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -113,8 +179,9 @@ export default function MapPicker({ lat, lng, radiusM, onChange, flyTo, me, sate
 
   useEffect(() => {
     const map = mapRef.current;
-    if (!map || !me) return;
     meLayer.current?.remove();
+    meLayer.current = null;
+    if (!map || !me) return;
     meLayer.current = L.layerGroup([
       L.circle([me.lat, me.lng], { radius: me.acc, color: "#2563eb", weight: 1, fillColor: "#3b82f6", fillOpacity: 0.15, interactive: false }),
       L.circleMarker([me.lat, me.lng], { radius: 8, color: "#ffffff", weight: 3, fillColor: "#2563eb", fillOpacity: 1, interactive: false }),
