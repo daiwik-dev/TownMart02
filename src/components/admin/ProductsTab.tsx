@@ -149,7 +149,7 @@ function ProductForm({ init, cats, stores, rows, onClose, onSaved, onEdit }: {
       mrpV = ref.mrp === null ? null : Math.round(((ref.mrp * 1000) / ref.amount) * 100) / 100;
     } else {
       if (isSized && !f.unit_label.trim()) return setErr("Enter this size, like 248 g.");
-      if (f.price.trim() === "" || !(regularV >= 0)) return setErr("Enter the TownMart price.");
+      if (f.price.trim() === "" || !(regularV >= 0)) return setErr("Enter the FlashCart price.");
     }
 
     const upserts: { store_id: string; stock: number }[] = [];
@@ -389,7 +389,7 @@ function ProductForm({ init, cats, stores, rows, onClose, onSaved, onEdit }: {
           <>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Mall price" hint="MRP, optional"><input className={inp} inputMode="decimal" value={f.mrp} onChange={(e) => set("mrp", e.target.value)} placeholder="50" /></Field>
-              <Field label="TownMart price"><input className={inp} inputMode="decimal" value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="40" /></Field>
+              <Field label="FlashCart price"><input className={inp} inputMode="decimal" value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="40" /></Field>
             </div>
             <div className="rounded-xl bg-neutral-50 p-3">
               <p className="text-xs text-neutral-500">Customers will see</p>
@@ -615,3 +615,4 @@ export default function ProductsTab({ cats }: { cats: Cat[] }) {
     </div>
   );
 }
+

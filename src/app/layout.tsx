@@ -5,15 +5,15 @@ import { LocationProvider } from "@/lib/location";
 import RegisterSW from "@/components/RegisterSW";
 
 export const metadata: Metadata = {
-  title: "TownMart",
+  title: "FlashCart",
   description: "Groceries delivered in minutes",
-  applicationName: "TownMart",
-  appleWebApp: { capable: true, title: "TownMart", statusBarStyle: "default" },
+  applicationName: "FlashCart",
+  appleWebApp: { capable: true, title: "FlashCart", statusBarStyle: "default" },
   icons: { apple: "/icons/apple-touch-icon.png" },
 };
 
 export const viewport: Viewport = {
-  themeColor: "#7c3aed",
+  colorScheme: "light",
   width: "device-width",
   initialScale: 1,
 };

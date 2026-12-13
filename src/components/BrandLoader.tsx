@@ -20,7 +20,7 @@ export default function BrandLoader({ label = "Getting your groceries ready" }: 
         </div>
       </div>
 
-      <p className="relative mt-7 text-3xl font-black tracking-tight">TownMart</p>
+      <p className="relative mt-7 text-3xl font-black tracking-tight">FlashCart</p>
       <p className="relative mt-1 text-sm text-white/80">{label}</p>
 
       <div className="relative mt-6 flex gap-1.5">
@@ -31,3 +31,4 @@ export default function BrandLoader({ label = "Getting your groceries ready" }: 
     </div>
   );
 }
+

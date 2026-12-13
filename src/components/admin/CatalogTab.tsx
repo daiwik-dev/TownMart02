@@ -80,8 +80,8 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
     if (!f.name.trim()) return setErr("Enter a product name.");
     if (!f.category_id) return setErr("Choose a category first (add one in the Categories section).");
     if (isSized && !f.unit_label.trim()) return setErr("Enter this size, like 248 g.");
-    if (f.price.trim() === "" || !(regular >= 0)) return setErr("Enter the TownMart price.");
-    if (mrp !== null && !(mrp >= regular)) return setErr("Mall price must be the same as or higher than the TownMart price.");
+    if (f.price.trim() === "" || !(regular >= 0)) return setErr("Enter the FlashCart price.");
+    if (mrp !== null && !(mrp >= regular)) return setErr("Mall price must be the same as or higher than the FlashCart price.");
     if (f.weight ? !(stockRaw >= 0) : (!Number.isInteger(stock) || stock < 0)) return setErr(f.weight ? "Stock must be a number of kg, 0 or more." : "Stock must be a whole number, 0 or more.");
 
     setBusy(true);
@@ -183,7 +183,7 @@ function ProductForm({ init, cats, rows, onClose, onSaved, onEdit }: {
 
         <div className="grid grid-cols-3 gap-3">
           <Field label={f.weight ? "Mall price / " + (f.unit === "ml" ? "L" : "kg") : "Mall price"} hint="MRP, optional"><input className={inp} inputMode="decimal" value={f.mrp} onChange={(e) => set("mrp", e.target.value)} placeholder="50" /></Field>
-          <Field label={f.weight ? "TownMart price / " + (f.unit === "ml" ? "L" : "kg") : "TownMart price"}><input className={inp} inputMode="decimal" value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="40" /></Field>
+          <Field label={f.weight ? "FlashCart price / " + (f.unit === "ml" ? "L" : "kg") : "FlashCart price"}><input className={inp} inputMode="decimal" value={f.price} onChange={(e) => set("price", e.target.value)} placeholder="40" /></Field>
           <Field label={f.weight ? "Stock (" + (f.unit === "ml" ? "litres" : "kg") + ")" : "Stock"}><input className={inp} inputMode="decimal" value={f.stock} onChange={(e) => set("stock", e.target.value)} /></Field>
         </div>
 
@@ -501,7 +501,7 @@ function OfferForm({ init, onClose, onSaved }: { init: Partial<Offer>; onClose: 
           <Field label="Icon"><input className={inp + " text-center"} value={emoji} onChange={(e) => setEmoji(e.target.value)} /></Field>
         </div>
         <Field label="Tagline (optional)"><input className={inp} value={sub} onChange={(e) => setSub(e.target.value)} placeholder="Festival prices on your favourites" /></Field>
-        <Field label="Extra discount on TownMart price (%)" hint={"Example: a " + R + "100 item will cost " + R + example + " during this offer."}>
+        <Field label="Extra discount on FlashCart price (%)" hint={"Example: a " + R + "100 item will cost " + R + example + " during this offer."}>
           <input className={inp} inputMode="numeric" value={pct} onChange={(e) => setPct(e.target.value)} />
         </Field>
         <div>
@@ -616,6 +616,7 @@ export default function CatalogTab() {
     </div>
   );
 }
+
 
 
 

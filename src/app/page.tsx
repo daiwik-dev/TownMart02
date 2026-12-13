@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
-import { Search, ShoppingBag, ChevronRight, Zap } from "lucide-react";
+import { Search, ShoppingBag, ChevronRight } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { useLocation } from "@/lib/location";
 import { useCatalog, groupProducts, descendantIds, emojiFor, themeFor, inStockFirst } from "@/lib/catalog";
@@ -13,6 +13,7 @@ import FestivalBanner from "@/components/FestivalBanner"; import InstallPrompt f
 import BrandLoader from "@/components/BrandLoader";
 import LocationPill from "@/components/LocationPill";
 import LocationGate from "@/components/LocationGate";
+import Image from "next/image";
 
 const PROMOS = [
   { slug: "fruits-veg", title: "Fresh from the farm", sub: "Fruits & veggies, picked today", emoji: "\u{1F96C}", cls: "from-green-500 to-emerald-400" },
@@ -83,11 +84,19 @@ export default function Home() {
     <div className="min-h-screen bg-[#fafaf7]">
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-neutral-100">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center gap-2 sm:gap-4">
-          <Link href="/" aria-label="TownMart" className="sm:hidden shrink-0 w-9 h-9 rounded-xl bg-violet-600 text-white flex items-center justify-center">
-            <Zap size={18} fill="currentColor" />
+          <Link href="/" aria-label="Kotturu Mart" className="shrink-0 flex items-center">
+           <Image
+             src="/kotturu-logo.png"
+             alt="Kotturu Mart"
+             width={150}
+             height={60}
+             priority
+             className="w-auto h-10 sm:h-14 object-contain"
+           />
           </Link>
+
           <Link href="/" className="hidden sm:block shrink-0 text-xl font-black tracking-tight text-violet-700">
-            {settings?.store_name ?? "TownMart"}
+            {settings?.store_name ?? "FlashCart"}
           </Link>
           <LocationPill />
           <div className="hidden sm:block flex-1 max-w-xl">{searchBox}</div>
@@ -222,6 +231,7 @@ export default function Home() {
     </div>
   );
 }
+
 
 
 

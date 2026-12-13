@@ -93,7 +93,7 @@ export default function Login() {
         <div className="absolute -right-24 -bottom-24 text-[320px] leading-none opacity-20 rotate-12 select-none">
           {"\u{1F6D2}"}
         </div>
-        <p className="text-2xl font-black">TownMart</p>
+        <p className="text-2xl font-black">FlashCart</p>
         <div className="relative">
           <h2 className="text-4xl font-black leading-tight">
             Groceries at your door
@@ -217,3 +217,4 @@ export default function Login() {
     </main>
   );
 }
+

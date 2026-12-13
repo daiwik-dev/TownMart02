@@ -85,7 +85,7 @@ export default function Admin() {
       <header className="border-b border-neutral-200 bg-white">
         <div className="max-w-5xl mx-auto px-4 pt-4">
           <div className="flex items-center justify-between">
-            <h1 className="text-lg font-bold tracking-tight">TownMart admin</h1>
+            <h1 className="text-lg font-bold tracking-tight">FlashCart admin</h1>
             <Link href="/" className="inline-flex items-center gap-1 text-sm text-neutral-500 hover:text-neutral-900">
               <ArrowLeft size={14} /> Shop
             </Link>
@@ -120,6 +120,7 @@ export default function Admin() {
     </div>
   );
 }
+
 
 
 

@@ -100,7 +100,7 @@ function Inner() {
           <button onClick={() => router.back()} aria-label="Back" className="w-9 h-9 rounded-full bg-neutral-100 flex items-center justify-center">
             <ArrowLeft size={18} />
           </button>
-          <p className="font-black text-violet-700">{settings?.store_name ?? "TownMart"}</p>
+          <p className="font-black text-violet-700">{settings?.store_name ?? "FlashCart"}</p>
           <Link
             href="/cart"
             className={"ml-auto flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition " + (count > 0 ? "bg-violet-600 text-white" : "bg-neutral-100 text-neutral-400")}
@@ -253,6 +253,7 @@ export default function ProductPage() {
     </Suspense>
   );
 }
+
 
 
 

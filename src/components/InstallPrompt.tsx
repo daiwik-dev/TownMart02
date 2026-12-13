@@ -56,7 +56,7 @@ export default function InstallPrompt() {
         <Download size={22} />
       </div>
       <div className="min-w-0 flex-1">
-        <p className="font-black leading-tight">Get the TownMart app</p>
+        <p className="font-black leading-tight">Get the FlashCart app</p>
         <p className="text-xs text-white/85">
           {ios ? "Tap Share, then Add to Home Screen." : "Order faster, right from your home screen."}
         </p>
@@ -72,3 +72,4 @@ export default function InstallPrompt() {
     </div>
   );
 }
+

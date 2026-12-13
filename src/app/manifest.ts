@@ -3,15 +3,15 @@
 export default function manifest(): MetadataRoute.Manifest {
   return {
     id: "/",
-    name: "TownMart",
-    short_name: "TownMart",
+    name: "FlashCart",
+    short_name: "FlashCart",
     description: "Groceries delivered in minutes",
     start_url: "/",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#7c3aed",
-    theme_color: "#7c3aed",
+    background_color: "#ffffff",
+    theme_color: "#ffffff",
     categories: ["shopping", "food"],
     icons: [
       { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
