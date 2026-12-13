@@ -9,7 +9,10 @@ export const metadata: Metadata = {
   description: "Groceries delivered in minutes",
   applicationName: "FlashCart",
   appleWebApp: { capable: true, title: "FlashCart", statusBarStyle: "default" },
-  icons: { apple: "/icons/apple-touch-icon.png" },
+  icons: {
+  icon: "/icon.png",
+  apple: "/icon.png",
+  },
 };
 
 export const viewport: Viewport = {
