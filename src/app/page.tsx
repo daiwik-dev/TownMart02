@@ -9,7 +9,7 @@ import { useCatalog, groupProducts, descendantIds, emojiFor, themeFor, inStockFi
 import ProductCard from "@/components/ProductCard";
 import CartBar from "@/components/CartBar";
 import AuthButton from "@/components/AuthButton";
-import FestivalBanner from "@/components/FestivalBanner";
+import FestivalBanner from "@/components/FestivalBanner"; import InstallPrompt from "@/components/InstallPrompt";
 import BrandLoader from "@/components/BrandLoader";
 import LocationPill from "@/components/LocationPill";
 import LocationGate from "@/components/LocationGate";
@@ -137,7 +137,7 @@ export default function Home() {
           </section>
         ) : (
           <>
-            <FestivalBanner />
+            <InstallPrompt /><FestivalBanner />
 
             <section className="mt-5 flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none]">
               {PROMOS.map((p) => {
@@ -222,4 +222,6 @@ export default function Home() {
     </div>
   );
 }
+
+
 
