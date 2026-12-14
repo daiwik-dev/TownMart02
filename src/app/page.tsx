@@ -9,11 +9,12 @@ import { useCatalog, groupProducts, descendantIds, emojiFor, themeFor, inStockFi
 import ProductCard from "@/components/ProductCard";
 import CartBar from "@/components/CartBar";
 import AuthButton from "@/components/AuthButton";
-import FestivalBanner from "@/components/FestivalBanner"; import InstallPrompt from "@/components/InstallPrompt";
+import FestivalBanner from "@/components/FestivalBanner";
+import InstallPrompt from "@/components/InstallPrompt";
 import BrandLoader from "@/components/BrandLoader";
 import LocationPill from "@/components/LocationPill";
 import LocationGate from "@/components/LocationGate";
-import Image from "next/image";
+import Brand from "@/components/Brand";
 
 const PROMOS = [
   { slug: "fruits-veg", title: "Fresh from the farm", sub: "Fruits & veggies, picked today", emoji: "\u{1F96C}", cls: "from-green-500 to-emerald-400" },
@@ -62,11 +63,11 @@ export default function Home() {
   const promoFor = (slug: string) => cats.find((c) => !c.parent_id && (c.slug === slug || c.slug.startsWith(slug + "-")));
 
   const searchBox = (
-    <div className="relative flex items-center gap-2 bg-neutral-100 focus-within:bg-white focus-within:ring-2 focus-within:ring-violet-300 transition rounded-2xl px-4 py-3 w-full">
-      <Search size={18} className="text-neutral-400 shrink-0" />
-      <input value={q} onChange={(e) => setQ(e.target.value)} className="w-full outline-none text-sm bg-transparent" aria-label="Search products" />
+    <div className="relative flex w-full items-center gap-2 rounded-2xl bg-neutral-100 px-3 py-2.5 transition focus-within:bg-white focus-within:ring-2 focus-within:ring-violet-300 sm:px-4 sm:py-3">
+      <Search size={18} className="shrink-0 text-neutral-400" />
+      <input value={q} onChange={(e) => setQ(e.target.value)} className="w-full bg-transparent text-sm outline-none" aria-label="Search products" />
       {q === "" && (
-        <div className="absolute left-11 pointer-events-none text-sm text-neutral-400 flex gap-1 h-5 overflow-hidden">
+        <div className="pointer-events-none absolute left-10 right-3 flex h-5 gap-1 overflow-hidden whitespace-nowrap text-sm text-neutral-400 sm:left-11">
           <span>Search</span>
           <AnimatePresence mode="wait">
             <motion.span key={hint} initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.25 }}>
@@ -78,48 +79,54 @@ export default function Home() {
     </div>
   );
 
+  const cartLink = (
+    <Link
+      href="/cart"
+      aria-label="Cart"
+      className={"relative flex items-center gap-2 rounded-xl p-2.5 sm:px-4 sm:py-2.5 text-sm font-bold transition " + (count > 0 ? "bg-violet-600 text-white shadow-lg shadow-violet-200" : "bg-neutral-100 text-neutral-500")}
+    >
+      <ShoppingBag size={20} />
+      <span className="hidden sm:inline">
+        {count > 0 ? count + (count > 1 ? " items" : " item") + " \u00B7 \u20B9" + subtotal : "My Cart"}
+      </span>
+      {count > 0 && (
+        <span className="sm:hidden absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-black text-white text-[10px] flex items-center justify-center">
+          {count}
+        </span>
+      )}
+    </Link>
+  );
+
   const grid = "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4";
 
   return (
     <div className="min-h-screen bg-[#fafaf7]">
       <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-neutral-100">
-        <div className="max-w-6xl mx-auto px-3 sm:px-4 py-2.5 sm:py-3 flex items-center gap-2 sm:gap-4">
-          <Link href="/" aria-label="Kotturu Mart" className="shrink-0 flex items-center">
-           <Image
-             src="/kotturu-logo.png"
-             alt="Kotturu Mart"
-             width={150}
-             height={60}
-             priority
-             className="w-auto h-10 sm:h-14 object-contain"
-           />
-          </Link>
-
-          <Link href="/" className="hidden sm:block shrink-0 text-xl font-black tracking-tight text-violet-700">
-            {settings?.store_name ?? "FlashCart"}
-          </Link>
+        <div className="mx-auto hidden max-w-6xl items-center gap-5 px-4 py-3 sm:flex">
+          <Brand />
           <LocationPill />
-          <div className="hidden sm:block flex-1 max-w-xl">{searchBox}</div>
-          <div className="ml-auto flex items-center gap-1 sm:gap-2 shrink-0">
+          <div className="max-w-xl flex-1">{searchBox}</div>
+          <div className="ml-auto flex shrink-0 items-center gap-2">
             <AuthButton />
-            <Link
-              href="/cart"
-              aria-label="Cart"
-              className={"relative flex items-center gap-2 rounded-xl p-2.5 sm:px-4 sm:py-2.5 text-sm font-bold transition " + (count > 0 ? "bg-violet-600 text-white shadow-lg shadow-violet-200" : "bg-neutral-100 text-neutral-500")}
-            >
-              <ShoppingBag size={20} />
-              <span className="hidden sm:inline">
-                {count > 0 ? count + (count > 1 ? " items" : " item") + " \u00B7 \u20B9" + subtotal : "My Cart"}
-              </span>
-              {count > 0 && (
-                <span className="sm:hidden absolute -top-1.5 -right-1.5 min-w-5 h-5 px-1 rounded-full bg-black text-white text-[10px] flex items-center justify-center">
-                  {count}
-                </span>
-              )}
-            </Link>
+            {cartLink}
           </div>
         </div>
-        <div className="sm:hidden px-3 pb-2.5">{searchBox}</div>
+
+        <div className="space-y-2.5 px-3 pb-2.5 pt-2.5 sm:hidden">
+          <div className="flex items-center gap-2">
+            <Brand />
+            <div className="ml-auto flex shrink-0 items-center gap-1">
+              <AuthButton />
+              {cartLink}
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <div className="flex w-[46%] min-w-0">
+              <LocationPill />
+            </div>
+            <div className="min-w-0 flex-1">{searchBox}</div>
+          </div>
+        </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-3 sm:px-4 pb-48">
@@ -128,7 +135,13 @@ export default function Home() {
             We are closed right now. You can browse, but ordering is paused.
           </div>
         )}
-        {err && (<div className="mt-6 rounded-2xl bg-amber-50 px-4 py-4 text-center"><p className="font-bold text-amber-900">We could not load the shop right now</p><p className="mt-1 text-xs text-amber-800">Please check your connection and try again.</p><button onClick={() => window.location.reload()} className="mt-3 rounded-xl bg-violet-600 text-white text-sm font-bold px-5 py-2">Try again</button></div>)}
+        {err && (
+          <div className="mt-6 rounded-2xl bg-amber-50 px-4 py-4 text-center">
+            <p className="font-bold text-amber-900">We could not load the shop right now</p>
+            <p className="mt-1 text-xs text-amber-800">Please check your connection and try again.</p>
+            <button onClick={() => window.location.reload()} className="mt-3 rounded-xl bg-violet-600 text-white text-sm font-bold px-5 py-2">Try again</button>
+          </div>
+        )}
 
         {gate ? (
           <LocationGate kind={gate} />
@@ -146,7 +159,8 @@ export default function Home() {
           </section>
         ) : (
           <>
-            <InstallPrompt /><FestivalBanner />
+            <InstallPrompt />
+            <FestivalBanner />
 
             <section className="mt-5 flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none]">
               {PROMOS.map((p) => {
@@ -231,7 +245,3 @@ export default function Home() {
     </div>
   );
 }
-
-
-
-

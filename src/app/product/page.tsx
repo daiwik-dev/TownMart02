@@ -8,7 +8,7 @@ import { supabase } from "@/lib/supabase";
 import { useCart } from "@/lib/cart";
 import { useCatalog, groupProducts, pctOff, rootOf, emojiFor, inStockFirst, type Product, type Cat, type Hl } from "@/lib/catalog";
 import ProductCard from "@/components/ProductCard";
-import CartBar from "@/components/CartBar"; import BrandLoader from "@/components/BrandLoader"; import LocationGate from "@/components/LocationGate"; import WeightBuy from "@/components/WeightBuy";
+import CartBar from "@/components/CartBar"; import BrandLoader from "@/components/BrandLoader"; import Brand from "@/components/Brand"; import LocationGate from "@/components/LocationGate"; import WeightBuy from "@/components/WeightBuy";
 
 function Row({ title, groups, cats }: { title: string; groups: Product[][]; cats: Cat[] }) {
   if (groups.length === 0) return null;
@@ -100,7 +100,7 @@ function Inner() {
           <button onClick={() => router.back()} aria-label="Back" className="w-9 h-9 rounded-full bg-neutral-100 flex items-center justify-center">
             <ArrowLeft size={18} />
           </button>
-          <p className="font-black text-violet-700">{settings?.store_name ?? "FlashCart"}</p>
+          <Brand compact />
           <Link
             href="/cart"
             className={"ml-auto flex items-center gap-2 rounded-xl px-4 py-2.5 text-sm font-bold transition " + (count > 0 ? "bg-violet-600 text-white" : "bg-neutral-100 text-neutral-400")}
@@ -253,6 +253,8 @@ export default function ProductPage() {
     </Suspense>
   );
 }
+
+
 
 
 

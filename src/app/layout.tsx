@@ -1,8 +1,16 @@
 ﻿import type { Metadata, Viewport } from "next";
+import { Poppins } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/lib/cart";
 import { LocationProvider } from "@/lib/location";
 import RegisterSW from "@/components/RegisterSW";
+
+const brand = Poppins({
+  subsets: ["latin"],
+  weight: ["700", "800"],
+  variable: "--font-brand",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "FlashCart",
@@ -10,8 +18,13 @@ export const metadata: Metadata = {
   applicationName: "FlashCart",
   appleWebApp: { capable: true, title: "FlashCart", statusBarStyle: "default" },
   icons: {
-  icon: "/icon.png",
-  apple: "/icon.png",
+    icon: [
+      { url: "/favicon.ico?v=2", sizes: "48x48" },
+      { url: "/favicon-32.png?v=2", type: "image/png", sizes: "32x32" },
+      { url: "/icons/icon-192.png?v=2", type: "image/png", sizes: "192x192" },
+    ],
+    shortcut: "/favicon.ico?v=2",
+    apple: "/icons/apple-touch-icon.png?v=2",
   },
 };
 
@@ -23,7 +36,7 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" className={brand.variable}>
       <body className="bg-neutral-50 text-neutral-900 antialiased">
         <CartProvider>
           <LocationProvider>{children}</LocationProvider>
