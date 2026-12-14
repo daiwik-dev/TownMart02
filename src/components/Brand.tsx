@@ -1,7 +1,7 @@
 ﻿import Link from "next/link";
 
 // Set this to false if your logo picture already contains the words "FlashCart"
-const SHOW_LOGO = true;
+const SHOW_LOGO = false;
 
 export default function Brand({ compact = false }: { compact?: boolean }) {
   return (
@@ -24,3 +24,4 @@ export default function Brand({ compact = false }: { compact?: boolean }) {
     </Link>
   );
 }
+

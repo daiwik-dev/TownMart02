@@ -5,7 +5,7 @@ import {
   ArrowLeft, Bike, History, User, Phone, Navigation, MapPin, MessageCircle,
   ChevronDown, CheckCircle2, Wallet, LogOut, Package,
 } from "lucide-react";
-import { supabase } from "@/lib/supabase"; import BrandLoader from "@/components/BrandLoader";
+import { supabase } from "@/lib/supabase"; import dynamic from "next/dynamic"; const RiderMap = dynamic(() => import("@/components/RiderMap"), { ssr: false }); import BrandLoader from "@/components/BrandLoader";
 import { useUser } from "@/lib/useUser";
 
 const R = "\u20B9";
@@ -70,7 +70,7 @@ export default function RiderPage() {
   const [done, setDone] = useState<Done[]>([]);
   const [busy, setBusy] = useState("");
   const [confirm, setConfirm] = useState("");
-  const [open, setOpen] = useState("");
+  const [open, setOpen] = useState(""); const [mapId, setMapId] = useState("");
   const [alertMsg, setAlertMsg] = useState("");
   const known = useRef<Set<string> | null>(null);
   const [now, setNow] = useState<number | null>(null);
@@ -96,7 +96,7 @@ export default function RiderPage() {
     const { data } = await supabase
       .from("orders")
       .select(
-        "id, order_number, status, total, created_at, customer_name, address_text, customer_phone, notes, delivery_lat, delivery_lng, dark_stores(name), order_items(name, unit_label, qty)"
+        "id, order_number, status, total, created_at, customer_name, address_text, customer_phone, notes, delivery_lat, delivery_lng, order_items(name, unit_label, qty)"
       )
       .in("status", ["accepted", "packed", "out_for_delivery"])
       .order("created_at", { ascending: true });
@@ -263,7 +263,7 @@ export default function RiderPage() {
                   </div>
 
                   <div className="mt-4 rounded-2xl bg-neutral-50 p-3">
-                    {o.dark_stores && <p className="mb-2 text-xs font-bold text-violet-700">PICK UP FROM: {Array.isArray(o.dark_stores) ? o.dark_stores[0]?.name : o.dark_stores.name}</p>}<p className="text-xs font-bold text-neutral-500">CUSTOMER</p>
+                    {null}<p className="text-xs font-bold text-neutral-500">CUSTOMER</p>
                     <p className="font-bold">{o.customer_name || "Customer"}</p>
                     <a href={"tel:" + o.customer_phone} className="mt-1 inline-flex items-center gap-2 text-xl font-black text-violet-700">
                       <Phone size={18} /> +91 {o.customer_phone}
@@ -287,7 +287,7 @@ export default function RiderPage() {
                   </div>
 
                   <div className="mt-4">
-                    <Actions phone={o.customer_phone} lat={o.delivery_lat} lng={o.delivery_lng} />
+                    <Actions phone={o.customer_phone} lat={o.delivery_lat} lng={o.delivery_lng} /><button onClick={() => setMapId(o.id)} className="mt-3 w-full rounded-xl border-2 border-violet-200 bg-violet-50 py-3 font-bold text-violet-700">View delivery map</button>
                   </div>
 
                   {o.status === "accepted" && (
@@ -441,7 +441,7 @@ export default function RiderPage() {
         )}
       </main>
 
-      <nav className="fixed bottom-0 inset-x-0 bg-white border-t border-neutral-100 z-50">
+      {mapId && <RiderMap orderId={mapId} onClose={() => setMapId("")} />}<nav className="fixed bottom-0 inset-x-0 bg-white border-t border-neutral-100 z-50">
         <div className="max-w-xl mx-auto grid grid-cols-3">
           {([
             ["active", "Deliveries", Bike],
@@ -467,6 +467,12 @@ export default function RiderPage() {
     </div>
   );
 }
+
+
+
+
+
+
 
 
 
