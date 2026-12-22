@@ -173,3 +173,31 @@ html, body { background: #fafaf7 !important; color: #171717 !important; }
 .tm-fadein { opacity: 0; animation: tm-fadein .25s ease .2s forwards; }
 
 h1, h2, h3, h4, h5, h6 { font-size: revert-layer; font-weight: revert-layer; }
+
+/* ===== TownMart responsive ===== */
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { min-height: 100dvh; overflow-x: hidden; }
+.min-h-screen { min-height: 100dvh; }
+img, video { max-width: 100%; }
+button, a, select, input { touch-action: manipulation; }
+
+/* stop iPhone zooming into inputs */
+@media (max-width: 640px) {
+  input, select, textarea { font-size: 16px !important; }
+}
+
+/* notches and rounded corners */
+@supports (padding: max(0px)) {
+  body {
+    padding-left: env(safe-area-inset-left);
+    padding-right: env(safe-area-inset-right);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
