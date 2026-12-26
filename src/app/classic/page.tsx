@@ -9,6 +9,7 @@ import { useCatalog, groupProducts, descendantIds, emojiFor, themeFor, inStockFi
 import ProductCard from "@/components/ProductCard";
 import CartBar from "@/components/CartBar";
 import AuthButton from "@/components/AuthButton";
+import LangSwitch from "@/components/LangSwitch";
 import FestivalBanner from "@/components/FestivalBanner";
 import InstallPrompt from "@/components/InstallPrompt";
 import BrandLoader from "@/components/BrandLoader";
@@ -107,7 +108,7 @@ export default function Home() {
           <LocationPill />
           <div className="max-w-xl flex-1">{searchBox}</div>
           <div className="ml-auto flex shrink-0 items-center gap-2">
-            <AuthButton />
+            <LangSwitch /><AuthButton />
             {cartLink}
           </div>
         </div>
@@ -116,7 +117,7 @@ export default function Home() {
           <div className="flex items-center gap-2">
             <Link href="/" aria-label="Back to home" className="shrink-0 rounded-xl bg-neutral-100 p-2 text-neutral-600"><ChevronLeft size={20} /></Link><Brand />
             <div className="ml-auto flex shrink-0 items-center gap-1">
-              <AuthButton />
+              <LangSwitch /><AuthButton />
               {cartLink}
             </div>
           </div>
@@ -162,7 +163,7 @@ export default function Home() {
             <InstallPrompt />
             <FestivalBanner />
 
-            <section className="mt-5 flex gap-3 sm:gap-4 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none]">
+            <section className="mt-5 flex gap-3 overflow-x-auto snap-x snap-mandatory pb-2 [scrollbar-width:none] lg:grid lg:grid-flow-col lg:auto-cols-fr lg:gap-4 lg:overflow-visible">
               {PROMOS.map((p) => {
                 const c = promoFor(p.slug);
                 if (!c) return null;
@@ -170,14 +171,14 @@ export default function Home() {
                   <Link
                     key={p.slug}
                     href={"/category?id=" + c.id}
-                    className={"snap-start shrink-0 w-[78%] sm:w-[340px] relative overflow-hidden rounded-3xl bg-gradient-to-br text-left text-white p-5 sm:p-6 h-40 sm:h-44 hover:-translate-y-0.5 transition " + p.cls}
+                    className={"snap-start shrink-0 w-[78%] sm:w-[340px] lg:w-auto relative flex flex-col overflow-hidden rounded-3xl bg-gradient-to-br text-left text-white p-5 sm:p-6 min-h-[10.5rem] sm:min-h-[11.5rem] hover:-translate-y-0.5 transition " + p.cls}
                   >
                     <div className="absolute -right-4 -bottom-6 text-[110px] sm:text-[130px] leading-none opacity-90 rotate-12 select-none">{p.emoji}</div>
                     <div className="absolute -left-8 -top-8 w-32 h-32 rounded-full bg-white/10" />
-                    <div className="relative max-w-[60%]">
-                      <p className="text-xl sm:text-2xl font-black leading-tight">{p.title}</p>
-                      <p className="mt-1 text-xs sm:text-sm text-white/90">{p.sub}</p>
-                      <span className="mt-3 inline-flex items-center gap-1 bg-white text-neutral-900 text-xs font-bold rounded-full px-3 py-1.5">
+                    <div className="relative flex flex-1 flex-col max-w-[62%]">
+                      <p className="tm-promo-title text-xl sm:text-2xl font-black leading-tight">{p.title}</p>
+                      <p className="mt-1 mb-3 text-xs sm:text-sm text-white/90">{p.sub}</p>
+                      <span className="mt-auto self-start inline-flex items-center gap-1 bg-white text-neutral-900 text-xs font-bold rounded-full px-3 py-1.5">
                         Order now <ChevronRight size={14} />
                       </span>
                     </div>

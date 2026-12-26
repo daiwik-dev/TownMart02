@@ -47,6 +47,13 @@ function Inner() {
               <div className="absolute -bottom-5 -right-3 rotate-12 select-none text-[90px] leading-none opacity-90">{sec.emoji}</div>
               <p className="relative text-xl font-black sm:text-2xl">{shop.name}</p>
               {shop.description && <p className="relative mt-1 text-xs text-white/90 sm:text-sm">{shop.description}</p>}
+              {shop.labels && shop.labels.length > 0 && (
+                <div className="relative mt-2 flex flex-wrap gap-1.5">
+                  {shop.labels.map((l) => (
+                    <span key={l} className="rounded-full bg-amber-300 px-2.5 py-0.5 text-[11px] font-black text-amber-950">{l}</span>
+                  ))}
+                </div>
+              )}
               <span className="relative mt-3 inline-block rounded-full bg-white px-3 py-1 text-xs font-bold text-neutral-900">
                 {shop.is_open ? "Open now" : "Closed"}
               </span>

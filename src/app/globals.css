@@ -201,3 +201,20 @@ button, a, select, input { touch-action: manipulation; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ===== Kannada ===== */
+html[lang="kn"] body,
+html[lang="kn"] button,
+html[lang="kn"] input,
+html[lang="kn"] textarea,
+html[lang="kn"] select {
+  font-family: var(--font-kn), "Nirmala UI", "Noto Sans Kannada", sans-serif !important;
+}
+html[lang="kn"] * { letter-spacing: normal !important; }
+html[lang="kn"] p, html[lang="kn"] span, html[lang="kn"] a,
+html[lang="kn"] button, html[lang="kn"] h1, html[lang="kn"] h2, html[lang="kn"] h3 { line-height: 1.5; }
+
+/* ===== Kannada sizes for big headings ===== */
+html[lang="kn"] .tm-promo-title { font-size: 1.05rem; line-height: 1.4; }
+html[lang="kn"] .tm-hero-title { font-size: clamp(1.6rem, 4.4vw, 2.9rem); line-height: 1.3; }
+html[lang="kn"] .tm-card-title { font-size: clamp(1.15rem, 2.4vw, 1.8rem); line-height: 1.35; }

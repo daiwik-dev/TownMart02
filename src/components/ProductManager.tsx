@@ -2,12 +2,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { sdb } from "@/lib/shopdb";
+import LabelsInput from "@/components/LabelsInput";
 
 type Item = {
   id: string; name: string; mrp: number; delivery_charge: number; price: number;
-  unit_label: string | null; image_url: string | null; is_active: boolean; stock: number;
+  unit_label: string | null; image_url: string | null; is_active: boolean; stock: number; labels: string[] | null;
 };
-const blank = { id: "", name: "", mrp: "", delivery: "0", unit: "", image: "", stock: "0", active: true };
+const blank = { id: "", name: "", mrp: "", delivery: "0", unit: "", image: "", stock: "0", active: true, labels: [] as string[] };
 const inp = "w-full rounded-xl bg-neutral-100 px-3 py-2.5 text-sm outline-none transition focus:bg-white focus:ring-2 focus:ring-violet-300";
 const rs = "\u20B9";
 
@@ -35,14 +36,18 @@ export default function ProductManager({ storeId, onMsg }: { storeId?: string; o
     if (!f.name.trim() || !(mrp > 0)) { onMsg("Enter a name and an MRP above 0"); return; }
     if (isOwner && delNum < 0) { onMsg("Delivery charge cannot be negative"); return; }
     setBusy(true);
-    const { error } = await sdb.rpc("shop_save_product", {
+    const { data, error } = await sdb.rpc("shop_save_product", {
       p_name: f.name, p_mrp: mrp, p_unit: f.unit, p_image: f.image,
       p_stock: parseInt(f.stock || "0", 10), p_active: f.active,
       p_id: f.id || null, p_store: storeId ?? null,
       p_delivery: isOwner ? delNum : null,
     });
+    if (error) { setBusy(false); onMsg(error.message); return; }
+    if (isOwner && typeof data === "string") {
+      const lr = await sdb.rpc("owner_set_product_labels", { p_id: data, p_labels: f.labels });
+      if (lr.error) { setBusy(false); onMsg(lr.error.message); return; }
+    }
     setBusy(false);
-    if (error) { onMsg(error.message); return; }
     onMsg("Product saved");
     setF(blank);
     await load();
@@ -60,6 +65,7 @@ export default function ProductManager({ storeId, onMsg }: { storeId?: string; o
     setF({
       id: i.id, name: i.name, mrp: String(i.mrp ?? ""), delivery: String(i.delivery_charge ?? 0),
       unit: i.unit_label ?? "", image: i.image_url ?? "", stock: String(i.stock), active: i.is_active,
+      labels: i.labels ?? [],
     });
 
   return (
@@ -75,14 +81,21 @@ export default function ProductManager({ storeId, onMsg }: { storeId?: string; o
         </div>
 
         {isOwner ? (
-          <div className="mt-3">
-            <p className="text-xs font-bold text-neutral-500">Delivery charge (only you can set this)</p>
-            <input className={inp + " mt-1"} placeholder="Delivery charge in rupees" inputMode="decimal" value={f.delivery ?? ""} onChange={(e) => setF({ ...f, delivery: e.target.value })} />
-          </div>
+          <>
+            <div className="mt-3">
+              <p className="text-xs font-bold text-neutral-500">Delivery charge (only you can set this)</p>
+              <input className={inp + " mt-1"} placeholder="Delivery charge in rupees" inputMode="decimal" value={f.delivery ?? ""} onChange={(e) => setF({ ...f, delivery: e.target.value })} />
+            </div>
+            <div className="mt-3">
+              <p className="mb-1.5 text-xs font-bold text-neutral-500">Labels (only you can set these)</p>
+              <LabelsInput value={f.labels} onChange={(labels) => setF({ ...f, labels })} />
+            </div>
+          </>
         ) : (
           <div className="mt-3 rounded-xl bg-neutral-50 px-3 py-2.5 text-xs text-neutral-600">
             <p>Delivery charge (set by the owner): <span className="font-bold">{rs}{delNum}</span></p>
             {!f.id && <p className="mt-0.5">The owner adds this after you save. You cannot change it.</p>}
+            {f.labels.length > 0 && <p className="mt-0.5">Labels (set by the owner): <span className="font-bold">{f.labels.join(", ")}</span></p>}
           </div>
         )}
         <p className="mt-2 text-sm font-bold text-violet-700">
@@ -115,6 +128,11 @@ export default function ProductManager({ storeId, onMsg }: { storeId?: string; o
                 <p className="text-xs text-neutral-400">
                   {i.unit_label ? i.unit_label + " \u00B7 " : ""}stock {i.stock}{!i.is_active && " \u00B7 hidden"}
                 </p>
+                {(i.labels ?? []).length > 0 && (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {(i.labels ?? []).map((l) => <span key={l} className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-black text-amber-900">{l}</span>)}
+                  </div>
+                )}
               </div>
               <button onClick={() => edit(i)} aria-label="Edit" className="rounded-xl bg-neutral-100 p-2.5 text-neutral-600"><Pencil size={16} /></button>
               <button onClick={() => remove(i)} aria-label="Delete" className="rounded-xl bg-red-50 p-2.5 text-red-600"><Trash2 size={16} /></button>

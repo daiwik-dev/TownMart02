@@ -4,6 +4,7 @@ import { usePathname } from "next/navigation";
 import { ChevronLeft, ShoppingBag } from "lucide-react";
 import Brand from "@/components/Brand";
 import AuthButton from "@/components/AuthButton";
+import LangSwitch from "@/components/LangSwitch";
 import { useCart } from "@/lib/cart";
 
 const rs = "\u20B9";
@@ -25,6 +26,7 @@ export default function ShopHeader({ back }: { back?: string }) {
           )}
           <Brand />
           <div className="ml-auto flex shrink-0 items-center gap-2">
+            <LangSwitch />
             <AuthButton />
             {showCart && (
               <Link

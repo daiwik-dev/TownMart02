@@ -10,11 +10,15 @@ export default function ShopProductCard({ p, emoji }: { p: ShopProduct; emoji: s
   const { qtyOf, add, remove } = useCart();
   const q = qtyOf(p.id);
   const out = !p.in_stock;
+  const label = Array.isArray(p.labels) && p.labels.length > 0 ? p.labels[0] : null;
   const item = { id: p.id, name: p.name, price: p.price, unit_label: p.unit_label, image_url: p.image_url };
 
   return (
     <div className="flex h-full flex-col rounded-2xl bg-white p-2.5 shadow-sm ring-1 ring-neutral-100">
       <div className="relative flex aspect-square items-center justify-center overflow-hidden rounded-xl bg-neutral-100">
+        {label && (
+          <span className="absolute left-1.5 top-1.5 z-10 rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-amber-950 shadow">{label}</span>
+        )}
         {p.image_url ? (
           <img src={p.image_url} alt="" className={"absolute inset-0 h-full w-full object-cover " + (out ? "opacity-50" : "")} />
         ) : (
