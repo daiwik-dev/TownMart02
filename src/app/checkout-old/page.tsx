@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase"; import BrandLoader from "@/components
 import { useCart, lineTotal } from "@/lib/cart"; import { fmtWeight } from "@/lib/weight";
 import { useDeliveryQuote } from "@/lib/delivery";
 import { useUser } from "@/lib/useUser";
+import { useOrdersPaused } from "@/lib/paused";
 
 type Addr = { id: string; label: string; full_address: string; landmark: string | null; phone: string; is_default: boolean };
 type Settings = { delivery_fee: number; free_delivery_above: number; eta_minutes: number; is_open: boolean };
@@ -13,6 +14,7 @@ const COUPON_KEY = "townmart-coupon";
 
 export default function Checkout() {
   const { user, loading: authLoading } = useUser();
+  const { paused } = useOrdersPaused();
   const { items, subtotal, clear } = useCart();
   const [s, setS] = useState<Settings | null>(null);
   const [addrs, setAddrs] = useState<Addr[]>([]);
@@ -135,7 +137,7 @@ export default function Checkout() {
   const placeBtn = (
     <button
       onClick={place}
-      disabled={busy || closed || !sel || quote?.covered === false}
+      disabled={busy || closed || !sel || quote?.covered === false || paused}
       className="w-full rounded-xl bg-violet-600 hover:bg-violet-700 transition text-white font-bold py-3.5 shadow-lg shadow-violet-200 disabled:opacity-40 disabled:shadow-none"
     >
       {busy ? "Placing order..." : "Place order \u00B7 \u20B9" + total}

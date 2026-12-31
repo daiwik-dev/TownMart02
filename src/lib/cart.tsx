@@ -1,6 +1,7 @@
 ﻿"use client";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Unit } from "@/lib/weight";
+import { isPaused } from "@/lib/paused";
 
 export type CartItem = {
   id: string;
@@ -61,6 +62,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       qtyOf: (id) => items.find((i) => i.id === id)?.qty ?? 0,
       add: (p, max) =>
         setItems((prev) => {
+          if (isPaused()) return prev;
           const found = prev.find((i) => i.id === p.id);
           if (!found) return [...prev, { ...p, qty: 1 }];
           if (found.qty >= Math.min(max ?? 20, 20)) return prev;
@@ -77,6 +79,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setLine: (p, qty) =>
         setItems((prev) => {
           if (qty <= 0) return prev.filter((i) => i.id !== p.id);
+          if (isPaused()) return prev;
           return prev.some((i) => i.id === p.id)
             ? prev.map((i) => (i.id === p.id ? { ...i, ...p, qty } : i))
             : [...prev, { ...p, qty }];

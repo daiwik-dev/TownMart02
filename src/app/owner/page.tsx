@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Plus, Power, Trash2 } from "lucide-react";
 import ShopHeader from "@/components/ShopHeader";
 import OwnerTabs from "@/components/OwnerTabs";
+import OrdersSwitch from "@/components/OrdersSwitch";
 import ProductManager from "@/components/ProductManager";
 import OrdersPanel from "@/components/OrdersPanel";
 import FoodTypesManager from "@/components/FoodTypesManager";
@@ -174,6 +175,7 @@ export default function OwnerPage() {
         </div>
 
         <OwnerTabs />
+        <OrdersSwitch />
 
         {status === "loading" && <div className="tm-shimmer mt-5 h-28 rounded-3xl" />}
         {status === "denied" && (
@@ -188,8 +190,8 @@ export default function OwnerPage() {
             {msg && <div className="mt-4 rounded-xl bg-violet-50 px-4 py-3 text-sm font-medium text-violet-800">{msg}</div>}
 
             <div className="mt-5 grid gap-5 lg:grid-cols-[340px_minmax(0,1fr)] lg:items-start">
-              <aside className="space-y-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1">
-                <FoodTypesManager onChanged={() => { loadTypes(); load(); }} />
+              <aside className="flex flex-col gap-3 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:overflow-y-auto lg:pr-1">
+                <div className="order-last lg:order-first"><FoodTypesManager onChanged={() => { loadTypes(); load(); }} /></div>
                 {shops.map((s) => (
                   <button
                     key={s.id}

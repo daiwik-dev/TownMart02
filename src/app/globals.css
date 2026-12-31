@@ -218,3 +218,31 @@ html[lang="kn"] button, html[lang="kn"] h1, html[lang="kn"] h2, html[lang="kn"] 
 html[lang="kn"] .tm-promo-title { font-size: 1.05rem; line-height: 1.4; }
 html[lang="kn"] .tm-hero-title { font-size: clamp(1.6rem, 4.4vw, 2.9rem); line-height: 1.3; }
 html[lang="kn"] .tm-card-title { font-size: clamp(1.15rem, 2.4vw, 1.8rem); line-height: 1.35; }
+
+/* ===== Universal responsive: phones, tablets, laptops, TVs ===== */
+html { font-size: 100%; }
+@media (max-width: 359px) { html { font-size: 90.6%; } }
+@media (min-width: 1536px) { html { font-size: 106%; } }
+@media (min-width: 1920px) { html { font-size: 112.5%; } }
+@media (min-width: 2560px) { html { font-size: 131%; } }
+@media (min-width: 3200px) { html { font-size: 162%; } }
+
+body { overflow-wrap: break-word; }
+img, svg, video, canvas { max-width: 100%; }
+input, select, textarea { max-width: 100%; }
+table { display: block; max-width: 100%; overflow-x: auto; }
+
+/* notches and home bars */
+header { padding-top: env(safe-area-inset-top, 0px); }
+.fixed.inset-x-0.bottom-0 { padding-bottom: max(0.75rem, env(safe-area-inset-bottom, 0px)); }
+
+/* very narrow screens (small phones, folded phones) */
+@media (max-width: 380px) {
+  header .gap-3, header .gap-2 { gap: 0.4rem; }
+}
+
+/* phones held sideways: do not waste the short screen on sticky bars */
+@media (max-height: 480px) and (orientation: landscape) {
+  header.sticky { position: static !important; }
+  .fixed.inset-x-0.bottom-0 { position: static !important; }
+}

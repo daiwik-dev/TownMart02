@@ -6,6 +6,7 @@ import { Minus, Plus, Trash2, X } from "lucide-react";
 import { useCart, lineTotal } from "@/lib/cart";
 import ShopHeader from "@/components/ShopHeader";
 import { sdb } from "@/lib/shopdb";
+import { useOrdersPaused } from "@/lib/paused";
 
 const rs = "\u20B9";
 const money = (n: number) => String(Math.round(n * 100) / 100);
@@ -13,6 +14,7 @@ const money = (n: number) => String(Math.round(n * 100) / 100);
 export default function CartPage() {
   const { items, add, remove, subtotal, clear } = useCart();
   const router = useRouter();
+  const { paused } = useOrdersPaused();
   const [ready, setReady] = useState(false);
   const [hasGrocery, setHasGrocery] = useState(false);
   const [hasShop, setHasShop] = useState(false);
@@ -101,7 +103,7 @@ export default function CartPage() {
                 ? "Restaurant food and groceries arrive separately. Any grocery delivery fee is shown at checkout."
                 : "Inclusive of all charges."}
             </p>
-            <Link href="/checkout" className="mt-4 block rounded-xl bg-violet-600 px-5 py-3.5 text-center text-sm font-black text-white shadow-lg shadow-violet-200">
+            <Link href="/checkout" onClick={(e) => { if (paused) e.preventDefault(); }} aria-disabled={paused} className={"mt-4 block rounded-xl bg-violet-600 px-5 py-3.5 text-center text-sm font-black text-white shadow-lg shadow-violet-200 " + (paused ? "pointer-events-none opacity-40 shadow-none" : "")}>
               Checkout
             </Link>
           </aside>

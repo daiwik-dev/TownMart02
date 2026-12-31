@@ -7,6 +7,7 @@ import BrandLoader from "@/components/BrandLoader";
 import { useCart, lineTotal } from "@/lib/cart";
 import { fmtWeight } from "@/lib/weight";
 import { useUser } from "@/lib/useUser";
+import { useOrdersPaused } from "@/lib/paused";
 import { sdb, type Shop } from "@/lib/shopdb";
 
 type Addr = { id: string; label: string; full_address: string; landmark: string | null; phone: string; is_default: boolean };
@@ -21,6 +22,7 @@ const money = (n: number) => String(Math.round(n * 100) / 100);
 export default function Checkout() {
   const { user, loading: authLoading } = useUser();
   const { items, clear } = useCart();
+  const { paused } = useOrdersPaused();
   const router = useRouter();
   const [storeOpen, setStoreOpen] = useState(true);
   const [addrs, setAddrs] = useState<Addr[]>([]);
@@ -204,7 +206,7 @@ export default function Checkout() {
   const placeBtn = (
     <button
       onClick={place}
-      disabled={busy || closedShop || closedStore || !sel || gq?.covered === false || !!problem}
+      disabled={busy || closedShop || closedStore || !sel || gq?.covered === false || !!problem || paused}
       className="w-full rounded-xl bg-violet-600 py-3.5 font-bold text-white shadow-lg shadow-violet-200 transition hover:bg-violet-700 disabled:opacity-40 disabled:shadow-none"
     >
       {busy ? "Placing order..." : "Place order \u00B7 " + rs + money(total)}

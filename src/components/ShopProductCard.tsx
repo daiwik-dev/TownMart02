@@ -1,6 +1,7 @@
 "use client";
 import { Minus, Plus } from "lucide-react";
 import { useCart } from "@/lib/cart";
+import { useOrdersPaused } from "@/lib/paused";
 import type { ShopProduct } from "@/lib/shopdb";
 
 const rs = "\u20B9";
@@ -8,6 +9,7 @@ const money = (n: number) => String(Math.round(n * 100) / 100);
 
 export default function ShopProductCard({ p, emoji }: { p: ShopProduct; emoji: string }) {
   const { qtyOf, add, remove } = useCart();
+  const { paused } = useOrdersPaused();
   const q = qtyOf(p.id);
   const out = !p.in_stock;
   const label = Array.isArray(p.labels) && p.labels.length > 0 ? p.labels[0] : null;
@@ -27,14 +29,20 @@ export default function ShopProductCard({ p, emoji }: { p: ShopProduct; emoji: s
       </div>
       <p className="mt-2 line-clamp-2 text-sm font-bold leading-tight">{p.name}</p>
       {p.unit_label && <p className="mt-0.5 text-xs text-neutral-500">{p.unit_label}</p>}
-      <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+      <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-2">
         <p className="text-base font-black">{rs}{money(p.price)}</p>
         {out ? (
           <span className="rounded-lg bg-neutral-100 px-2.5 py-1.5 text-[11px] font-bold text-neutral-500">Out of stock</span>
         ) : q === 0 ? (
-          <button onClick={() => add(item)} className="rounded-lg border border-violet-600 px-4 py-1.5 text-xs font-black text-violet-700 transition hover:bg-violet-50">
-            ADD
-          </button>
+          paused ? (
+            <button disabled className="cursor-not-allowed rounded-lg border border-neutral-300 px-4 py-1.5 text-xs font-black text-neutral-400">
+              ADD
+            </button>
+          ) : (
+            <button onClick={() => add(item)} className="rounded-lg border border-violet-600 px-4 py-1.5 text-xs font-black text-violet-700 transition hover:bg-violet-50">
+              ADD
+            </button>
+          )
         ) : (
           <div className="flex items-center gap-1.5 rounded-lg bg-violet-600 px-1.5 py-1 text-white">
             <button onClick={() => remove(p.id)} aria-label="Less" className="rounded p-1"><Minus size={14} /></button>
